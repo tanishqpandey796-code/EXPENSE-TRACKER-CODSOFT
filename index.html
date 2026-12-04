@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SpendWise — Personal Expense Tracker</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Sidebar Backdrop -->
+    <div class="sidebar-backdrop" data-sidebar-backdrop hidden></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-header">
+        <a href="#overview" class="brand" aria-label="SpendWise Home">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+            </svg>
+          </span>
+          <span class="brand-name">SpendWise</span>
+        </a>
+        <button
+          type="button"
+          class="icon-button sidebar-close"
+          data-sidebar-close
+          aria-label="Close navigation menu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Dashboard sections">
+        <ul class="nav-list">
+          <li>
+            <a href="#overview" class="nav-link is-active" data-nav-view="overview" aria-current="page">
+              <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect width="7" height="9" x="3" y="3" rx="1"/>
+                <rect width="7" height="5" x="14" y="3" rx="1"/>
+                <rect width="7" height="9" x="14" y="12" rx="1"/>
+                <rect width="7" height="5" x="3" y="16" rx="1"/>
+              </svg>
+              <span>Overview</span>
+            </a>
+          </li>
+          <li>
+            <a href="#transactions" class="nav-link" data-nav-view="transactions">
+              <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 6h13"/>
+                <path d="M8 12h13"/>
+                <path d="M8 18h13"/>
+                <path d="M3 6h.01"/>
+                <path d="M3 12h.01"/>
+                <path d="M3 18h.01"/>
+              </svg>
+              <span>Transactions</span>
+            </a>
+          </li>
+          <li>
+            <a href="#reports" class="nav-link" data-nav-view="reports">
+              <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3v18h18"/>
+                <path d="m19 9-5 5-4-4-3 3"/>
+              </svg>
+              <span>Reports</span>
+            </a>
+          </li>
+          <li>
+            <a href="#settings" class="nav-link" data-nav-view="settings">
+              <svg class="nav-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                <circle cx="12" cy="12" r="3"/>
+              </svg>
+              <span>Settings</span>
+            </a>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="account-badge">
+          <span class="account-avatar" aria-hidden="true">SW</span>
+          <div class="account-meta">
+            <span class="account-label">Personal Account</span>
+            <span class="account-period">December 2026</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="main-wrapper">
+      <div class="mobile-topbar">
+        <a href="#overview" class="brand" aria-label="SpendWise Home">
+          <span class="brand-icon brand-icon-sm" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/>
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+            </svg>
+          </span>
+          <span class="brand-name">SpendWise</span>
+        </a>
+        <button
+          type="button"
+          class="icon-button mobile-menu-button"
+          data-sidebar-open
+          aria-label="Open navigation menu"
+          aria-controls="sidebar"
+          aria-expanded="false"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="4" x2="20" y1="6" y2="6"/>
+            <line x1="4" x2="20" y1="12" y2="12"/>
+            <line x1="4" x2="20" y1="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <main class="main-content" id="overview">
+        <!-- Dashboard Header -->
+        <header class="page-header">
+          <div class="header-leading">
+            <div class="welcome-group">
+              <p class="eyebrow" id="page-eyebrow">Personal Finance Dashboard</p>
+              <h1 class="welcome-heading" id="page-heading">Welcome back to SpendWise</h1>
+              <p class="welcome-subtitle" id="page-subtitle">Here is a snapshot of your cash flow and recent spending.</p>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button type="button" class="btn-primary" id="add-transaction-btn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M5 12h14"/>
+                <path d="M12 5v14"/>
+              </svg>
+              <span>Add Transaction</span>
+            </button>
+          </div>
+        </header>
+
+        <div class="view-panel" id="overview-view">
+        <!-- Summary Cards -->
+        <section class="summary-section" aria-label="Financial summary">
+          <article class="summary-card card-income">
+            <div class="summary-card-top">
+              <span class="summary-label">Total Income</span>
+              <span class="summary-icon summary-icon-income" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 19V5"/>
+                  <path d="m5 12 7-7 7 7"/>
+                </svg>
+              </span>
+            </div>
+            <p class="summary-value amount-income" id="total-income">&#8377;0.00</p>
+            <p class="summary-note" id="income-count-note">0 income entries this period</p>
+          </article>
+
+          <article class="summary-card card-expenses">
+            <div class="summary-card-top">
+              <span class="summary-label">Total Expenses</span>
+              <span class="summary-icon summary-icon-expense" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 5v14"/>
+                  <path d="m19 12-7 7-7-7"/>
+                </svg>
+              </span>
+            </div>
+            <p class="summary-value amount-expense" id="total-expenses">&#8377;0.00</p>
+            <p class="summary-note" id="expense-count-note">0 expense entries this period</p>
+          </article>
+
+          <article class="summary-card card-balance">
+            <div class="summary-card-top">
+              <span class="summary-label">Balance</span>
+              <span class="summary-icon summary-icon-balance" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 3h12"/>
+                  <path d="M6 8h12"/>
+                  <path d="m6 13 8.5 8"/>
+                  <path d="M6 13h3"/>
+                  <path d="M9 13c6.667 0 6.667-10 0-10"/>
+                </svg>
+              </span>
+            </div>
+            <p class="summary-value amount-balance" id="total-balance">&#8377;0.00</p>
+            <p class="summary-note">Available net cash flow</p>
+          </article>
+        </section>
+
+        <!-- Category Filter & Search Area -->
+        <section class="filter-panel card" aria-label="Filter and search transactions">
+          <div class="filter-header">
+            <div class="filter-title-group">
+              <h2 class="section-heading-sm">Filter &amp; Search</h2>
+              <span class="filter-caption">Narrow down history without changing summary totals</span>
+            </div>
+            <button type="button" class="btn-link" id="clear-filters-btn" hidden>
+              Clear filters
+            </button>
+          </div>
+
+          <div class="filter-toolbar">
+            <div class="search-field">
+              <label for="transaction-search" class="sr-only">Search transaction descriptions or categories</label>
+              <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8"/>
+                <path d="m21 21-4.3-4.3"/>
+              </svg>
+              <input
+                type="search"
+                id="transaction-search"
+                class="search-input"
+                placeholder="Search descriptions or categories..."
+                autocomplete="off"
+              >
+            </div>
+
+            <div class="filter-controls">
+              <div class="type-filter-group" role="group" aria-label="Filter by transaction type">
+                <button type="button" class="type-filter-btn is-active" data-type-filter="all" aria-pressed="true">
+                  All
+                </button>
+                <button type="button" class="type-filter-btn" data-type-filter="income" aria-pressed="false">
+                  Income
+                </button>
+                <button type="button" class="type-filter-btn" data-type-filter="expense" aria-pressed="false">
+                  Expenses
+                </button>
+              </div>
+
+              <div class="filter-select-wrap">
+                <label for="category-select" class="sr-only">Filter by category</label>
+                <select id="category-select" class="category-select" name="category">
+                  <option value="all" selected>All categories</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="filter-pills" id="category-filter-pills" role="group" aria-label="Category quick filters">
+            <button type="button" class="filter-pill is-active" data-category="all" aria-pressed="true">
+              All categories
+            </button>
+          </div>
+        </section>
+
+        <!-- Recent Transactions Section -->
+        <section class="transactions-section card" id="transactions" aria-labelledby="recent-transactions-heading">
+          <div class="section-header">
+            <div>
+              <h2 class="section-heading" id="recent-transactions-heading">Recent Transactions</h2>
+              <p class="section-subtitle" id="transactions-subtitle">No transactions recorded yet</p>
+            </div>
+            <span class="record-count" id="record-count" aria-live="polite">0 transactions</span>
+          </div>
+
+          <div class="table-scroll">
+            <table class="transactions-table">
+              <thead>
+                <tr>
+                  <th scope="col">Transaction</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Date</th>
+                  <th scope="col" class="col-amount">Amount</th>
+                  <th scope="col" class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="transactions-list"></tbody>
+            </table>
+          </div>
+        </section>
+        </div>
+
+        <!-- Reports View -->
+        <section class="view-panel reports-view" id="reports-view" aria-labelledby="reports-heading" hidden>
+          <div class="card report-toolbar">
+            <div>
+              <h2 class="section-heading" id="reports-heading">Spending &amp; Income Analytics</h2>
+              <p class="section-subtitle" id="reports-subtitle">Live breakdown calculated from your saved transactions</p>
+            </div>
+            <div class="report-period-wrap">
+              <label for="report-period-select" class="report-period-label">Period</label>
+              <select id="report-period-select" class="category-select">
+                <option value="all" selected>All time</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="card report-empty-card" id="reports-empty-state" hidden>
+            <div class="empty-state">
+              <span class="empty-state-icon" aria-hidden="true">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3v18h18"/>
+                  <path d="m19 9-5 5-4-4-3 3"/>
+                </svg>
+              </span>
+              <p class="empty-state-title">No report data yet</p>
+              <p class="empty-state-text">Add income or expense transactions to view category breakdowns, savings rate, and monthly trends.</p>
+              <button type="button" class="btn-secondary empty-state-action" id="reports-add-btn">
+                Add Transaction
+              </button>
+            </div>
+          </div>
+
+          <div class="reports-content" id="reports-content">
+            <div class="report-metrics-grid">
+              <article class="summary-card">
+                <span class="summary-label">Net Cash Flow</span>
+                <p class="summary-value amount-balance" id="report-net-flow">&#8377;0.00</p>
+                <p class="summary-note" id="report-net-note">Income minus expenses</p>
+              </article>
+              <article class="summary-card">
+                <span class="summary-label">Savings Rate</span>
+                <p class="summary-value" id="report-savings-rate">&mdash;</p>
+                <p class="summary-note" id="report-savings-note">Percentage of income saved</p>
+              </article>
+              <article class="summary-card">
+                <span class="summary-label">Average Expense</span>
+                <p class="summary-value amount-expense" id="report-avg-expense">&#8377;0.00</p>
+                <p class="summary-note" id="report-avg-note">Across 0 expense entries</p>
+              </article>
+              <article class="summary-card">
+                <span class="summary-label">Top Expense Category</span>
+                <p class="summary-value report-top-name" id="report-top-category">&mdash;</p>
+                <p class="summary-note" id="report-top-category-amount">No expenses recorded</p>
+              </article>
+            </div>
+
+            <div class="report-breakdowns-grid">
+              <section class="card report-card" aria-labelledby="expense-breakdown-heading">
+                <div class="report-card-header">
+                  <div>
+                    <h3 class="section-heading-sm" id="expense-breakdown-heading">Expenses by Category</h3>
+                    <p class="section-subtitle" id="expense-breakdown-total">Total: &#8377;0.00</p>
+                  </div>
+                </div>
+                <div class="breakdown-list" id="report-expense-breakdown"></div>
+              </section>
+
+              <section class="card report-card" aria-labelledby="income-breakdown-heading">
+                <div class="report-card-header">
+                  <div>
+                    <h3 class="section-heading-sm" id="income-breakdown-heading">Income by Category</h3>
+                    <p class="section-subtitle" id="income-breakdown-total">Total: &#8377;0.00</p>
+                  </div>
+                </div>
+                <div class="breakdown-list" id="report-income-breakdown"></div>
+              </section>
+            </div>
+
+            <section class="card transactions-section" aria-labelledby="monthly-summary-heading">
+              <div class="section-header">
+                <div>
+                  <h3 class="section-heading" id="monthly-summary-heading">Monthly Cash Flow Summary</h3>
+                  <p class="section-subtitle">Month-by-month totals across all saved transactions</p>
+                </div>
+              </div>
+              <div class="table-scroll">
+                <table class="transactions-table report-monthly-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Month</th>
+                      <th scope="col" class="col-amount">Income</th>
+                      <th scope="col" class="col-amount">Expenses</th>
+                      <th scope="col" class="col-amount">Net</th>
+                    </tr>
+                  </thead>
+                  <tbody id="report-monthly-body"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- Settings View -->
+        <section class="view-panel settings-view" id="settings-view" aria-labelledby="settings-heading" hidden>
+          <div class="settings-grid">
+            <article class="card settings-card">
+              <h2 class="section-heading" id="settings-heading">Preferences &amp; Storage</h2>
+              <p class="section-subtitle">Your financial records are stored locally in this browser.</p>
+              <dl class="settings-details">
+                <div class="settings-row">
+                  <dt>Currency</dt>
+                  <dd>Indian Rupee (INR &#8377;)</dd>
+                </div>
+                <div class="settings-row">
+                  <dt>Storage</dt>
+                  <dd>Browser Local Storage</dd>
+                </div>
+                <div class="settings-row">
+                  <dt>Saved Transactions</dt>
+                  <dd id="settings-tx-count">0 transactions</dd>
+                </div>
+              </dl>
+            </article>
+
+            <article class="card settings-card">
+              <h2 class="section-heading">Data Management</h2>
+              <p class="section-subtitle">Export a backup of your transactions or clear all saved records.</p>
+              <div class="settings-actions">
+                <button type="button" class="btn-secondary" id="export-data-btn">
+                  Export JSON Backup
+                </button>
+                <button type="button" class="btn-danger" id="clear-all-data-btn">
+                  Clear All Transactions
+                </button>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Transaction Modal -->
+  <div
+    class="modal-overlay"
+    id="transaction-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modal-title"
+    hidden
+  >
+    <div class="modal-backdrop" data-modal-close></div>
+    <div class="modal-dialog card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="modal-title">Add Transaction</h2>
+          <p class="modal-subtitle" id="modal-subtitle">Record a new income or expense entry.</p>
+        </div>
+        <button
+          type="button"
+          class="icon-button"
+          id="modal-close-btn"
+          data-modal-close
+          aria-label="Close transaction modal"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="transaction-form" class="modal-form" novalidate>
+        <div class="form-alert" id="form-error-summary" role="alert" hidden></div>
+
+        <fieldset class="form-fieldset">
+          <legend class="form-label">Transaction Type <span class="required-mark" aria-hidden="true">*</span></legend>
+          <div class="type-toggle" role="radiogroup" aria-label="Transaction type">
+            <label class="type-option type-option-expense">
+              <input type="radio" name="type" value="expense" checked>
+              <span class="type-pill">Expense</span>
+            </label>
+            <label class="type-option type-option-income">
+              <input type="radio" name="type" value="income">
+              <span class="type-pill">Income</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div class="form-row">
+          <div class="form-field">
+            <label for="tx-amount" class="form-label">
+              Amount <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <div class="input-with-prefix">
+              <span class="input-prefix" aria-hidden="true">&#8377;</span>
+              <input
+                type="number"
+                id="tx-amount"
+                name="amount"
+                class="form-input form-input-prefixed"
+                placeholder="0.00"
+                step="0.01"
+                min="0.01"
+                inputmode="decimal"
+                required
+                aria-describedby="amount-error"
+              >
+            </div>
+            <p class="field-error" id="amount-error" hidden></p>
+          </div>
+
+          <div class="form-field">
+            <label for="tx-date" class="form-label">
+              Date <span class="required-mark" aria-hidden="true">*</span>
+            </label>
+            <input
+              type="date"
+              id="tx-date"
+              name="date"
+              class="form-input"
+              required
+              aria-describedby="date-error"
+            >
+            <p class="field-error" id="date-error" hidden></p>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="tx-category" class="form-label">
+            Category <span class="required-mark" aria-hidden="true">*</span>
+          </label>
+          <select
+            id="tx-category"
+            name="category"
+            class="form-input form-select"
+            required
+            aria-describedby="category-error"
+          >
+            <option value="">Select a category</option>
+          </select>
+          <p class="field-error" id="category-error" hidden></p>
+        </div>
+
+        <div class="form-field">
+          <label for="tx-description" class="form-label">
+            Description <span class="optional-label">(optional)</span>
+          </label>
+          <input
+            type="text"
+            id="tx-description"
+            name="description"
+            class="form-input"
+            maxlength="80"
+            placeholder="e.g., FreshMarket groceries or monthly paycheck"
+          >
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-modal-close>Cancel</button>
+          <button type="submit" class="btn-primary" id="modal-submit-btn">Save Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div
+    class="modal-overlay"
+    id="delete-modal"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="delete-modal-title"
+    aria-describedby="delete-modal-message"
+    hidden
+  >
+    <div class="modal-backdrop" data-delete-cancel></div>
+    <div class="modal-dialog modal-dialog-sm card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="delete-modal-title">Delete Transaction</h2>
+          <p class="modal-subtitle">This action cannot be undone.</p>
+        </div>
+        <button
+          type="button"
+          class="icon-button"
+          data-delete-cancel
+          aria-label="Close delete confirmation"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <p class="delete-message" id="delete-modal-message">
+          Are you sure you want to delete this transaction?
+        </p>
+        <div class="delete-preview" id="delete-transaction-preview"></div>
+      </div>
+
+      <div class="modal-footer modal-footer-padded">
+        <button type="button" class="btn-secondary" id="delete-cancel-btn" data-delete-cancel>
+          Cancel
+        </button>
+        <button type="button" class="btn-danger" id="delete-confirm-btn">
+          Delete Transaction
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Feedback Toast -->
+  <div
+    class="toast-region"
+    id="toast-banner"
+    role="status"
+    aria-live="polite"
+    aria-atomic="true"
+    hidden
+  >
+    <span class="toast-icon" id="toast-icon" aria-hidden="true"></span>
+    <span class="toast-message" id="toast-message"></span>
+    <button
+      type="button"
+      class="toast-dismiss"
+      id="toast-dismiss-btn"
+      aria-label="Dismiss notification"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M18 6 6 18"/>
+        <path d="m6 6 12 12"/>
+      </svg>
+    </button>
+  </div>
+</body>
+</html>
