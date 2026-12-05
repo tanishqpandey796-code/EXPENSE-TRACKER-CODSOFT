@@ -15,6 +15,7 @@
  */
 
 const STORAGE_KEY = "spendwise_transactions_v1";
+const NOTIFICATIONS_STORAGE_KEY = "spendwise_notifications_v1";
 
 const CATEGORIES_BY_TYPE = {
   expense: [
@@ -37,12 +38,24 @@ const CATEGORIES_BY_TYPE = {
   ],
 };
 
+const DONUT_COLORS = ["#1e293b", "#f87171", "#fbbf24", "#3b82f6", "#38bdf8"];
+
+const DEFAULT_LEGEND_CATEGORIES = [
+  "Others",
+  "Shopping",
+  "Food & Dining",
+  "Transportation",
+  "Entertainment",
+];
+
 let transactions = [];
+let notifications = [];
 let editingTransactionId = null;
 let pendingDeleteId = null;
 let pendingClearAll = false;
 let lastModalTriggerEl = null;
 let activeView = "overview";
+let activeOverviewPeriod = "this-month";
 let activeReportPeriod = "all";
 
 const filterState = {
@@ -64,32 +77,73 @@ const dateFormatter = new Intl.DateTimeFormat("en-IN", {
   year: "numeric",
 });
 
+const monthFormatter = new Intl.DateTimeFormat("en-IN", {
+  month: "short",
+  year: "numeric",
+});
+
+const fullMonthFormatter = new Intl.DateTimeFormat("en-IN", {
+  month: "long",
+  year: "numeric",
+});
+
 const dom = {
   sidebar: document.getElementById("sidebar"),
   sidebarOpenBtn: document.querySelector("[data-sidebar-open]"),
   sidebarCloseBtn: document.querySelector("[data-sidebar-close]"),
   sidebarBackdrop: document.querySelector("[data-sidebar-backdrop]"),
   navLinks: document.querySelectorAll(".nav-link"),
+  sidebarPeriodLabelEl: document.getElementById("sidebar-period-label"),
+  sidebarAccountBtn: document.getElementById("sidebar-account-btn"),
 
-  pageEyebrowEl: document.getElementById("page-eyebrow"),
+  globalSearchInput: document.getElementById("global-search"),
+  notifWrapper: document.getElementById("notif-wrapper"),
+  notificationsBtn: document.getElementById("notifications-btn"),
+  notifDotEl: document.getElementById("notif-dot"),
+  notificationsPanel: document.getElementById("notifications-panel"),
+  notificationsEmptyEl: document.getElementById("notifications-empty"),
+  notificationsListEl: document.getElementById("notifications-list"),
+  clearNotificationsBtn: document.getElementById("clear-notifications-btn"),
+  profileAvatarBtn: document.getElementById("profile-avatar-btn"),
+
   pageHeadingEl: document.getElementById("page-heading"),
   pageSubtitleEl: document.getElementById("page-subtitle"),
+  headerPeriodWrap: document.getElementById("header-period-wrap"),
+  overviewPeriodSelect: document.getElementById("overview-period-select"),
+  headerAddBtn: document.getElementById("header-add-btn"),
+  openAddModalBtns: document.querySelectorAll("[data-open-add-modal]"),
+
   overviewView: document.getElementById("overview-view"),
+  transactionsView: document.getElementById("transactions-view"),
   reportsView: document.getElementById("reports-view"),
   settingsView: document.getElementById("settings-view"),
 
   totalIncomeEl: document.getElementById("total-income"),
   totalExpensesEl: document.getElementById("total-expenses"),
   totalBalanceEl: document.getElementById("total-balance"),
-  incomeCountNoteEl: document.getElementById("income-count-note"),
-  expenseCountNoteEl: document.getElementById("expense-count-note"),
+  incomeTrendNoteEl: document.getElementById("income-trend-note"),
+  expenseTrendNoteEl: document.getElementById("expense-trend-note"),
+  balanceNoteEl: document.getElementById("balance-note"),
+
+  periodTabBtns: document.querySelectorAll("[data-period-tab]"),
+  donutSegmentsEl: document.getElementById("spending-donut-segments"),
+  donutTotalSpentEl: document.getElementById("donut-total-spent"),
+  spendingLegendEl: document.getElementById("spending-legend"),
+  insightTitleEl: document.getElementById("insight-title"),
+  insightSubtitleEl: document.getElementById("insight-subtitle"),
+
+  viewAllBtn: document.getElementById("view-all-btn"),
+  overviewEmptyState: document.getElementById("overview-empty-state"),
+  overviewEmptyTitleEl: document.getElementById("overview-empty-title"),
+  overviewEmptyTextEl: document.getElementById("overview-empty-text"),
+  overviewTableWrap: document.getElementById("overview-table-wrap"),
+  overviewTransactionsListEl: document.getElementById("overview-transactions-list"),
 
   searchInput: document.getElementById("transaction-search"),
   typeFilterBtns: document.querySelectorAll("[data-type-filter]"),
   categoryFilterSelect: document.getElementById("category-select"),
   categoryFilterPillsEl: document.getElementById("category-filter-pills"),
   clearFiltersBtn: document.getElementById("clear-filters-btn"),
-
   transactionsListEl: document.getElementById("transactions-list"),
   transactionsSubtitleEl: document.getElementById("transactions-subtitle"),
   recordCountEl: document.getElementById("record-count"),
@@ -140,7 +194,6 @@ const dom = {
   reportMonthlyBodyEl: document.getElementById("report-monthly-body"),
 
   settingsTxCountEl: document.getElementById("settings-tx-count"),
-  exportDataBtn: document.getElementById("export-data-btn"),
   clearAllDataBtn: document.getElementById("clear-all-data-btn"),
 
   toastBanner: document.getElementById("toast-banner"),
@@ -181,11 +234,6 @@ function isValidIsoDate(isoDate) {
   );
 }
 
-/**
- * Validate and coerce a stored object into the canonical transaction schema.
- * Returns null if the record is unusable.
- * @param {unknown} raw
- */
 function normalizeTransaction(raw) {
   if (!raw || typeof raw !== "object") {
     return null;
@@ -271,8 +319,39 @@ function formatInr(amount) {
   return amount < 0 ? `-${formattedAbs}` : formattedAbs;
 }
 
-function getSortedTransactions() {
-  return [...transactions].sort((a, b) => b.date.localeCompare(a.date));
+function getSortedTransactions(list = transactions) {
+  return [...list].sort((a, b) => b.date.localeCompare(a.date));
+}
+
+function getMonthKeyOffset(offsetMonths = 0) {
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth() + offsetMonths, 1);
+  const year = target.getFullYear();
+  const month = String(target.getMonth() + 1).padStart(2, "0");
+  return `${year}-${month}`;
+}
+
+function getTransactionsForPeriod(periodKey) {
+  if (periodKey === "all-time") {
+    return transactions;
+  }
+  if (periodKey === "this-month") {
+    const currentYm = getMonthKeyOffset(0);
+    return transactions.filter((tx) => tx.date.startsWith(currentYm));
+  }
+  if (periodKey === "last-month") {
+    const prevYm = getMonthKeyOffset(-1);
+    return transactions.filter((tx) => tx.date.startsWith(prevYm));
+  }
+  if (periodKey === "last-3-months") {
+    const validMonths = new Set([
+      getMonthKeyOffset(0),
+      getMonthKeyOffset(-1),
+      getMonthKeyOffset(-2),
+    ]);
+    return transactions.filter((tx) => validMonths.has(tx.date.slice(0, 7)));
+  }
+  return transactions;
 }
 
 /* ==========================================================================
@@ -331,6 +410,15 @@ function getFilteredTransactions() {
 
     return true;
   });
+}
+
+function syncSearchInputs(value) {
+  if (dom.globalSearchInput && dom.globalSearchInput.value !== value) {
+    dom.globalSearchInput.value = value;
+  }
+  if (dom.searchInput && dom.searchInput.value !== value) {
+    dom.searchInput.value = value;
+  }
 }
 
 function renderFilterControls() {
@@ -392,12 +480,10 @@ function clearAllFilters({ focusSearch = false } = {}) {
   filterState.type = "all";
   filterState.category = "all";
   filterState.searchQuery = "";
-
-  if (dom.searchInput) {
-    dom.searchInput.value = "";
-  }
+  syncSearchInputs("");
 
   renderFilterControls();
+  renderOverview();
   renderTransactions();
 
   if (focusSearch) {
@@ -406,14 +492,36 @@ function clearAllFilters({ focusSearch = false } = {}) {
 }
 
 /* ==========================================================================
-   Navigation Drawer
+   Navigation & Views
    ========================================================================== */
 
-/**
- * Open or close the off-canvas navigation drawer on mobile screens.
- * @param {boolean} isOpen
- * @param {{ restoreFocus?: boolean }} [options]
- */
+const VIEW_HEADERS = {
+  overview: {
+    title: "Welcome back, Tanishq! \uD83D\uDC4B",
+    subtitle: "Track your expenses, plan better, and achieve your goals.",
+    showPeriod: true,
+    showHeaderAdd: false,
+  },
+  transactions: {
+    title: "All Transactions",
+    subtitle: "Search, filter, edit, or manage your saved income and expenses.",
+    showPeriod: false,
+    showHeaderAdd: true,
+  },
+  reports: {
+    title: "Financial Reports",
+    subtitle: "Category breakdowns, savings rate, and month-by-month cash flow.",
+    showPeriod: false,
+    showHeaderAdd: true,
+  },
+  settings: {
+    title: "Settings",
+    subtitle: "Manage your account preferences and transaction history.",
+    showPeriod: false,
+    showHeaderAdd: false,
+  },
+};
+
 function setSidebarOpen(isOpen, { restoreFocus = false } = {}) {
   if (!dom.sidebar || !dom.sidebarBackdrop || !dom.sidebarOpenBtn) {
     return;
@@ -432,42 +540,20 @@ function setSidebarOpen(isOpen, { restoreFocus = false } = {}) {
   }
 }
 
-const VIEW_HEADERS = {
-  overview: {
-    eyebrow: "Personal Finance Dashboard",
-    heading: "Welcome back to SpendWise",
-    subtitle: "Here is a snapshot of your cash flow and recent spending.",
-  },
-  transactions: {
-    eyebrow: "Transaction History",
-    heading: "All Transactions",
-    subtitle: "Filter, search, edit, or delete your saved income and expense entries.",
-  },
-  reports: {
-    eyebrow: "Analytics & Insights",
-    heading: "Financial Reports",
-    subtitle: "Category breakdowns, savings rate, and month-by-month cash flow.",
-  },
-  settings: {
-    eyebrow: "Application Preferences",
-    heading: "Settings & Data",
-    subtitle: "Review local storage status, export backups, or reset your data.",
-  },
-};
-
-function setActiveView(viewName, { scrollToTransactions = false } = {}) {
+function setActiveView(viewName) {
   const validView = VIEW_HEADERS[viewName] ? viewName : "overview";
   activeView = validView;
 
-  const showOverview = validView === "overview" || validView === "transactions";
-  if (dom.overviewView) dom.overviewView.hidden = !showOverview;
+  if (dom.overviewView) dom.overviewView.hidden = validView !== "overview";
+  if (dom.transactionsView) dom.transactionsView.hidden = validView !== "transactions";
   if (dom.reportsView) dom.reportsView.hidden = validView !== "reports";
   if (dom.settingsView) dom.settingsView.hidden = validView !== "settings";
 
-  const headerCopy = VIEW_HEADERS[validView];
-  if (dom.pageEyebrowEl) dom.pageEyebrowEl.textContent = headerCopy.eyebrow;
-  if (dom.pageHeadingEl) dom.pageHeadingEl.textContent = headerCopy.heading;
-  if (dom.pageSubtitleEl) dom.pageSubtitleEl.textContent = headerCopy.subtitle;
+  const headerConfig = VIEW_HEADERS[validView];
+  if (dom.pageHeadingEl) dom.pageHeadingEl.textContent = headerConfig.title;
+  if (dom.pageSubtitleEl) dom.pageSubtitleEl.textContent = headerConfig.subtitle;
+  if (dom.headerPeriodWrap) dom.headerPeriodWrap.hidden = !headerConfig.showPeriod;
+  if (dom.headerAddBtn) dom.headerAddBtn.hidden = !headerConfig.showHeaderAdd;
 
   dom.navLinks.forEach((link) => {
     const isMatch = link.dataset.navView === validView;
@@ -479,15 +565,15 @@ function setActiveView(viewName, { scrollToTransactions = false } = {}) {
     }
   });
 
-  if (validView === "reports") {
+  if (validView === "overview") {
+    renderOverview();
+  } else if (validView === "transactions") {
+    renderFilterControls();
+    renderTransactions();
+  } else if (validView === "reports") {
     renderReports();
   } else if (validView === "settings") {
     renderSettings();
-  }
-
-  if (scrollToTransactions && validView === "transactions") {
-    const txSection = document.getElementById("transactions");
-    txSection?.scrollIntoView?.({ behavior: "smooth", block: "start" });
   }
 }
 
@@ -508,9 +594,15 @@ function initNavigationDrawer() {
     link.addEventListener("click", (event) => {
       event.preventDefault();
       const targetView = link.dataset.navView || "overview";
-      setActiveView(targetView, { scrollToTransactions: targetView === "transactions" });
+      setActiveView(targetView);
       setSidebarOpen(false);
     });
+  });
+
+  document.querySelector('[data-nav-view="overview"].brand')?.addEventListener("click", (event) => {
+    event.preventDefault();
+    setActiveView("overview");
+    setSidebarOpen(false);
   });
 
   if (typeof window.matchMedia === "function") {
@@ -527,7 +619,7 @@ function initNavigationDrawer() {
 }
 
 /* ==========================================================================
-   Rendering
+   Date & Row Rendering Helpers
    ========================================================================== */
 
 function formatDisplayDate(isoDate) {
@@ -536,6 +628,14 @@ function formatDisplayDate(isoDate) {
   }
   const [year, month, day] = isoDate.split("-").map(Number);
   return dateFormatter.format(new Date(year, month - 1, day));
+}
+
+function formatMonthLabel(yearMonth) {
+  const parts = yearMonth.split("-").map(Number);
+  if (parts.length !== 2 || parts.some(Number.isNaN)) {
+    return yearMonth;
+  }
+  return monthFormatter.format(new Date(parts[0], parts[1] - 1, 1));
 }
 
 function getTodayIsoDate() {
@@ -566,13 +666,13 @@ function createEmptyStateRow({ isFiltered }) {
 
   const title = document.createElement("p");
   title.className = "empty-state-title";
-  title.textContent = isFiltered ? "No matching transactions" : "No transactions yet";
+  title.textContent = isFiltered ? "No matching transactions" : "No transactions found";
 
   const text = document.createElement("p");
   text.className = "empty-state-text";
   text.textContent = isFiltered
-    ? "No transactions match your current filter or search. Try adjusting them or clearing filters."
-    : 'Click "Add Transaction" above to record your first income or expense.';
+    ? "No transactions match your current filter or search."
+    : "Your transactions will appear here once you add some.";
 
   wrapper.append(iconWrap, title, text);
 
@@ -684,28 +784,296 @@ function createTransactionRow(tx) {
   return tr;
 }
 
+/* ==========================================================================
+   Overview: Summary Cards, Spending Donut, Insights & Recent Rows
+   ========================================================================== */
+
+function getCategoryBreakdown(txList, type) {
+  const totalsPaise = new Map();
+  const counts = new Map();
+  let grandTotalPaise = 0;
+
+  txList.forEach((tx) => {
+    if (tx.type !== type) {
+      return;
+    }
+    const paise = Math.round(tx.amount * 100);
+    grandTotalPaise += paise;
+    totalsPaise.set(tx.category, (totalsPaise.get(tx.category) || 0) + paise);
+    counts.set(tx.category, (counts.get(tx.category) || 0) + 1);
+  });
+
+  const items = Array.from(totalsPaise.entries())
+    .map(([category, paise]) => ({
+      category,
+      amount: paise / 100,
+      count: counts.get(category) || 0,
+      share: grandTotalPaise > 0 ? (paise / grandTotalPaise) * 100 : 0,
+    }))
+    .sort((a, b) => b.amount - a.amount);
+
+  return {
+    items,
+    totalAmount: grandTotalPaise / 100,
+  };
+}
+
+function buildTrendText(currentVal, prevVal, arrowChar) {
+  if (prevVal <= 0) {
+    if (currentVal > 0) {
+      return `${arrowChar} 100% from last month`;
+    }
+    return `${arrowChar} 0% from last month`;
+  }
+  const deltaPct = Math.round(((currentVal - prevVal) / prevVal) * 100);
+  const absPct = Math.abs(deltaPct);
+  const dirArrow = deltaPct >= 0 ? "\u2191" : "\u2193";
+  return `${dirArrow} ${absPct}% from last month`;
+}
+
 function renderSummaryCards() {
-  const { totalIncome, totalExpenses, balance, incomeCount, expenseCount } =
-    calculateSummary(transactions);
+  const periodTx = getTransactionsForPeriod(activeOverviewPeriod);
+  const summary = calculateSummary(periodTx);
+  const allTimeSummary = calculateSummary(transactions);
+
+  const thisMonthSummary = calculateSummary(getTransactionsForPeriod("this-month"));
+  const lastMonthSummary = calculateSummary(getTransactionsForPeriod("last-month"));
 
   if (dom.totalIncomeEl) {
-    dom.totalIncomeEl.textContent = formatInr(totalIncome);
+    dom.totalIncomeEl.textContent = formatInr(summary.totalIncome);
   }
   if (dom.totalExpensesEl) {
-    dom.totalExpensesEl.textContent = formatInr(totalExpenses);
+    dom.totalExpensesEl.textContent = formatInr(summary.totalExpenses);
   }
   if (dom.totalBalanceEl) {
-    dom.totalBalanceEl.textContent = formatInr(balance);
-    dom.totalBalanceEl.classList.toggle("amount-expense", balance < 0);
-    dom.totalBalanceEl.classList.toggle("amount-balance", balance >= 0);
+    dom.totalBalanceEl.textContent = formatInr(allTimeSummary.balance);
+    dom.totalBalanceEl.classList.toggle("amount-expense", allTimeSummary.balance < 0);
   }
-  if (dom.incomeCountNoteEl) {
-    dom.incomeCountNoteEl.textContent = `${incomeCount} income ${incomeCount === 1 ? "entry" : "entries"} this period`;
+
+  if (dom.incomeTrendNoteEl) {
+    dom.incomeTrendNoteEl.textContent =
+      activeOverviewPeriod === "this-month"
+        ? buildTrendText(thisMonthSummary.totalIncome, lastMonthSummary.totalIncome, "\u2191")
+        : `${summary.incomeCount} income ${summary.incomeCount === 1 ? "entry" : "entries"}`;
   }
-  if (dom.expenseCountNoteEl) {
-    dom.expenseCountNoteEl.textContent = `${expenseCount} expense ${expenseCount === 1 ? "entry" : "entries"} this period`;
+
+  if (dom.expenseTrendNoteEl) {
+    dom.expenseTrendNoteEl.textContent =
+      activeOverviewPeriod === "this-month"
+        ? buildTrendText(thisMonthSummary.totalExpenses, lastMonthSummary.totalExpenses, "\u2193")
+        : `${summary.expenseCount} expense ${summary.expenseCount === 1 ? "entry" : "entries"}`;
+  }
+
+  if (dom.balanceNoteEl) {
+    dom.balanceNoteEl.textContent =
+      allTimeSummary.balance < 0
+        ? "Expenses exceed total income"
+        : "Total remaining balance";
   }
 }
+
+function renderSpendingOverview() {
+  const periodTx = getTransactionsForPeriod(activeOverviewPeriod);
+  const { items, totalAmount } = getCategoryBreakdown(periodTx, "expense");
+
+  if (dom.overviewPeriodSelect) {
+    dom.overviewPeriodSelect.value = activeOverviewPeriod;
+  }
+
+  dom.periodTabBtns.forEach((btn) => {
+    const isActive = btn.dataset.periodTab === activeOverviewPeriod;
+    btn.classList.toggle("is-active", isActive);
+    btn.setAttribute("aria-pressed", String(isActive));
+  });
+
+  if (dom.donutTotalSpentEl) {
+    dom.donutTotalSpentEl.textContent = formatInr(totalAmount);
+  }
+
+  // Group into max 5 slices for clean donut & legend display
+  let displaySlices = [];
+  if (items.length === 0) {
+    displaySlices = DEFAULT_LEGEND_CATEGORIES.map((category, idx) => ({
+      category,
+      amount: 0,
+      share: 0,
+      color: DONUT_COLORS[idx % DONUT_COLORS.length],
+    }));
+  } else if (items.length <= 5) {
+    displaySlices = items.map((item, idx) => ({
+      ...item,
+      color: DONUT_COLORS[idx % DONUT_COLORS.length],
+    }));
+  } else {
+    const topFour = items.slice(0, 4).map((item, idx) => ({
+      ...item,
+      color: DONUT_COLORS[idx],
+    }));
+    const rest = items.slice(4);
+    const otherPaise = rest.reduce((acc, cur) => acc + Math.round(cur.amount * 100), 0);
+    const totalPaise = Math.round(totalAmount * 100);
+    topFour.push({
+      category: "Others",
+      amount: otherPaise / 100,
+      share: totalPaise > 0 ? (otherPaise / totalPaise) * 100 : 0,
+      color: DONUT_COLORS[4],
+    });
+    displaySlices = topFour;
+  }
+
+  // Draw SVG Donut Rings
+  if (dom.donutSegmentsEl) {
+    const radius = 66;
+    const circumference = 2 * Math.PI * radius;
+    const svgNS = "http://www.w3.org/2000/svg";
+    const frag = document.createDocumentFragment();
+
+    if (totalAmount <= 0) {
+      // Soft two-tone empty ring matching reference screenshot
+      const segA = document.createElementNS(svgNS, "circle");
+      segA.setAttribute("cx", "90");
+      segA.setAttribute("cy", "90");
+      segA.setAttribute("r", String(radius));
+      segA.setAttribute("fill", "none");
+      segA.setAttribute("stroke", "#608fe6");
+      segA.setAttribute("stroke-width", "22");
+      segA.setAttribute("stroke-dasharray", `${(circumference * 0.48).toFixed(2)} ${circumference.toFixed(2)}`);
+
+      const segB = document.createElementNS(svgNS, "circle");
+      segB.setAttribute("cx", "90");
+      segB.setAttribute("cy", "90");
+      segB.setAttribute("r", String(radius));
+      segB.setAttribute("fill", "none");
+      segB.setAttribute("stroke", "#a5c0f3");
+      segB.setAttribute("stroke-width", "22");
+      segB.setAttribute("stroke-dasharray", `${(circumference * 0.52).toFixed(2)} ${circumference.toFixed(2)}`);
+      segB.setAttribute("stroke-dashoffset", `${(-circumference * 0.48).toFixed(2)}`);
+
+      frag.append(segB, segA);
+    } else {
+      let accumulatedOffset = 0;
+      displaySlices.forEach((slice) => {
+        if (slice.amount <= 0) {
+          return;
+        }
+        const segLen = (slice.share / 100) * circumference;
+        const circle = document.createElementNS(svgNS, "circle");
+        circle.setAttribute("class", "donut-segment");
+        circle.setAttribute("cx", "90");
+        circle.setAttribute("cy", "90");
+        circle.setAttribute("r", String(radius));
+        circle.setAttribute("fill", "none");
+        circle.setAttribute("stroke", slice.color);
+        circle.setAttribute("stroke-width", "22");
+        circle.setAttribute("stroke-dasharray", `${segLen.toFixed(2)} ${circumference.toFixed(2)}`);
+        circle.setAttribute("stroke-dashoffset", `${(-accumulatedOffset).toFixed(2)}`);
+        accumulatedOffset += segLen;
+        frag.appendChild(circle);
+      });
+    }
+
+    dom.donutSegmentsEl.replaceChildren(frag);
+  }
+
+  // Render Legend
+  if (dom.spendingLegendEl) {
+    const legendFrag = document.createDocumentFragment();
+    displaySlices.forEach((slice) => {
+      const li = document.createElement("li");
+      li.className = "legend-row";
+
+      const nameWrap = document.createElement("span");
+      nameWrap.className = "legend-name-wrap";
+
+      const dot = document.createElement("span");
+      dot.className = "legend-dot";
+      dot.style.backgroundColor = slice.color;
+      dot.setAttribute("aria-hidden", "true");
+
+      const name = document.createElement("span");
+      name.className = "legend-name";
+      name.textContent = slice.category;
+
+      nameWrap.append(dot, name);
+
+      const amt = document.createElement("span");
+      amt.className = "legend-amount";
+      amt.textContent = formatInr(slice.amount);
+
+      const pct = document.createElement("span");
+      pct.className = "legend-pct";
+      pct.textContent = `${Math.round(slice.share)}%`;
+
+      li.append(nameWrap, amt, pct);
+      legendFrag.appendChild(li);
+    });
+    dom.spendingLegendEl.replaceChildren(legendFrag);
+  }
+
+  // Smart Insight Box Copy
+  if (dom.insightTitleEl && dom.insightSubtitleEl) {
+    if (totalAmount <= 0) {
+      dom.insightTitleEl.textContent = "Start tracking your expenses!";
+      dom.insightSubtitleEl.textContent =
+        "Add your first transaction to see insights and smart suggestions.";
+    } else {
+      const top = items[0];
+      dom.insightTitleEl.textContent = `Top category: ${top.category}`;
+      dom.insightSubtitleEl.textContent = `${top.category} accounts for ${top.share.toFixed(1)}% (${formatInr(top.amount)}) of your spending in this period.`;
+    }
+  }
+}
+
+function renderOverviewRecentTransactions() {
+  if (!dom.overviewEmptyState || !dom.overviewTableWrap || !dom.overviewTransactionsListEl) {
+    return;
+  }
+
+  const query = filterState.searchQuery.trim().toLowerCase();
+  const matching = getSortedTransactions().filter((tx) => {
+    if (!query) {
+      return true;
+    }
+    return (
+      tx.description.toLowerCase().includes(query) ||
+      tx.category.toLowerCase().includes(query)
+    );
+  });
+
+  const recentSlice = matching.slice(0, 5);
+  if (recentSlice.length === 0) {
+    dom.overviewEmptyState.hidden = false;
+    dom.overviewTableWrap.hidden = true;
+    if (dom.overviewEmptyTitleEl && dom.overviewEmptyTextEl) {
+      if (transactions.length > 0 && query) {
+        dom.overviewEmptyTitleEl.textContent = "No matching transactions";
+        dom.overviewEmptyTextEl.textContent = `No entries match "${filterState.searchQuery.trim()}".`;
+      } else {
+        dom.overviewEmptyTitleEl.textContent = "No transactions found";
+        dom.overviewEmptyTextEl.textContent = "Your transactions will appear here once you add some.";
+      }
+    }
+    return;
+  }
+
+  const fragment = document.createDocumentFragment();
+  recentSlice.forEach((tx) => {
+    fragment.appendChild(createTransactionRow(tx));
+  });
+  dom.overviewTransactionsListEl.replaceChildren(fragment);
+  dom.overviewEmptyState.hidden = true;
+  dom.overviewTableWrap.hidden = false;
+}
+
+function renderOverview() {
+  renderSummaryCards();
+  renderSpendingOverview();
+  renderOverviewRecentTransactions();
+}
+
+/* ==========================================================================
+   Full Transactions View
+   ========================================================================== */
 
 function renderTransactions() {
   if (!dom.transactionsListEl) {
@@ -749,60 +1117,9 @@ function renderTransactions() {
   }
 }
 
-function refreshDashboard() {
-  renderFilterControls();
-  renderSummaryCards();
-  renderTransactions();
-  renderReports();
-  renderSettings();
-}
-
 /* ==========================================================================
-   Reports & Settings Rendering
+   Reports & Settings Views
    ========================================================================== */
-
-const monthFormatter = new Intl.DateTimeFormat("en-IN", {
-  month: "short",
-  year: "numeric",
-});
-
-function formatMonthLabel(yearMonth) {
-  const parts = yearMonth.split("-").map(Number);
-  if (parts.length !== 2 || parts.some(Number.isNaN)) {
-    return yearMonth;
-  }
-  return monthFormatter.format(new Date(parts[0], parts[1] - 1, 1));
-}
-
-function getCategoryBreakdown(txList, type) {
-  const totalsPaise = new Map();
-  const counts = new Map();
-  let grandTotalPaise = 0;
-
-  txList.forEach((tx) => {
-    if (tx.type !== type) {
-      return;
-    }
-    const paise = Math.round(tx.amount * 100);
-    grandTotalPaise += paise;
-    totalsPaise.set(tx.category, (totalsPaise.get(tx.category) || 0) + paise);
-    counts.set(tx.category, (counts.get(tx.category) || 0) + 1);
-  });
-
-  const items = Array.from(totalsPaise.entries())
-    .map(([category, paise]) => ({
-      category,
-      amount: paise / 100,
-      count: counts.get(category) || 0,
-      share: grandTotalPaise > 0 ? (paise / grandTotalPaise) * 100 : 0,
-    }))
-    .sort((a, b) => b.amount - a.amount);
-
-  return {
-    items,
-    totalAmount: grandTotalPaise / 100,
-  };
-}
 
 function renderBreakdownList(containerEl, items, type) {
   if (!containerEl) {
@@ -962,7 +1279,6 @@ function renderReports() {
     dom.reportNetFlowEl.textContent = formatInr(summary.balance);
     dom.reportNetFlowEl.classList.toggle("amount-expense", summary.balance < 0);
     dom.reportNetFlowEl.classList.toggle("amount-income", summary.balance > 0);
-    dom.reportNetFlowEl.classList.toggle("amount-balance", summary.balance === 0);
   }
   if (dom.reportNetNoteEl) {
     dom.reportNetNoteEl.textContent = `${formatInr(summary.totalIncome)} in \u2022 ${formatInr(summary.totalExpenses)} out`;
@@ -1020,36 +1336,160 @@ function renderSettings() {
     const count = transactions.length;
     dom.settingsTxCountEl.textContent = `${count} ${count === 1 ? "transaction" : "transactions"}`;
   }
-  if (dom.exportDataBtn) {
-    dom.exportDataBtn.disabled = transactions.length === 0;
-  }
   if (dom.clearAllDataBtn) {
     dom.clearAllDataBtn.disabled = transactions.length === 0;
   }
 }
 
-function handleExportJson() {
-  if (transactions.length === 0) {
-    showToast("No transactions available to export.", "error");
+/* ==========================================================================
+   Notifications State & Popover
+   ========================================================================== */
+
+function loadNotifications() {
+  try {
+    const raw = window.localStorage.getItem(NOTIFICATIONS_STORAGE_KEY);
+    if (!raw) {
+      return [];
+    }
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed
+      .filter((item) => item && typeof item.title === "string")
+      .slice(0, 15)
+      .map((item) => ({
+        id: typeof item.id === "string" ? item.id : generateTransactionId(),
+        kind: item.kind === "income" || item.kind === "expense" ? item.kind : "info",
+        title: item.title,
+        detail: typeof item.detail === "string" ? item.detail : "",
+        unread: Boolean(item.unread),
+      }));
+  } catch (error) {
+    console.warn("Unable to load notifications:", error);
+    return [];
+  }
+}
+
+function saveNotifications(list) {
+  try {
+    window.localStorage.setItem(NOTIFICATIONS_STORAGE_KEY, JSON.stringify(list));
+  } catch (error) {
+    console.warn("Unable to save notifications:", error);
+  }
+}
+
+function renderNotifications({ highlightUnread = false } = {}) {
+  const unreadCount = notifications.filter((n) => n.unread).length;
+  if (dom.notifDotEl) {
+    dom.notifDotEl.hidden = unreadCount === 0;
+  }
+
+  if (!dom.notificationsEmptyEl || !dom.notificationsListEl || !dom.clearNotificationsBtn) {
     return;
   }
 
-  try {
-    const payload = JSON.stringify(transactions, null, 2);
-    const blob = new Blob([payload], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `spendwise-transactions-${getTodayIsoDate()}.json`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    showToast("Exported transactions JSON backup.", "success");
-  } catch (error) {
-    console.warn("Export failed:", error);
-    showToast("Unable to export transactions in this browser.", "error");
+  const hasItems = notifications.length > 0;
+  dom.notificationsEmptyEl.hidden = hasItems;
+  dom.notificationsListEl.hidden = !hasItems;
+  dom.clearNotificationsBtn.hidden = !hasItems;
+
+  if (!hasItems) {
+    dom.notificationsListEl.replaceChildren();
+    return;
   }
+
+  const fragment = document.createDocumentFragment();
+  notifications.forEach((item) => {
+    const li = document.createElement("li");
+    li.className = `notif-item${highlightUnread && item.unread ? " is-unread" : ""}`;
+
+    const badge = document.createElement("span");
+    badge.className = `notif-item-badge ${
+      item.kind === "income"
+        ? "notif-badge-income"
+        : item.kind === "expense"
+          ? "notif-badge-expense"
+          : "notif-badge-info"
+    }`;
+    badge.setAttribute("aria-hidden", "true");
+    badge.innerHTML =
+      item.kind === "income"
+        ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>'
+        : item.kind === "expense"
+          ? '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>'
+          : '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+
+    const body = document.createElement("div");
+    body.className = "notif-item-body";
+
+    const title = document.createElement("p");
+    title.className = "notif-item-title";
+    title.textContent = item.title;
+
+    const meta = document.createElement("p");
+    meta.className = "notif-item-meta";
+    meta.textContent = item.detail;
+
+    body.append(title, meta);
+    li.append(badge, body);
+    fragment.appendChild(li);
+  });
+
+  dom.notificationsListEl.replaceChildren(fragment);
+}
+
+function pushNotification({ kind = "info", title, detail }) {
+  const entry = {
+    id: generateTransactionId(),
+    kind,
+    title,
+    detail,
+    unread: true,
+  };
+  notifications = [entry, ...notifications].slice(0, 15);
+  saveNotifications(notifications);
+  renderNotifications();
+}
+
+function setNotificationsPanelOpen(isOpen, { restoreFocus = false } = {}) {
+  if (!dom.notificationsPanel || !dom.notificationsBtn) {
+    return;
+  }
+
+  dom.notificationsPanel.hidden = !isOpen;
+  dom.notificationsBtn.setAttribute("aria-expanded", String(isOpen));
+
+  if (isOpen) {
+    renderNotifications({ highlightUnread: true });
+    if (notifications.some((n) => n.unread)) {
+      notifications = notifications.map((n) => ({ ...n, unread: false }));
+      saveNotifications(notifications);
+      if (dom.notifDotEl) {
+        dom.notifDotEl.hidden = true;
+      }
+    }
+  } else if (restoreFocus) {
+    dom.notificationsBtn.focus();
+  }
+}
+
+function clearAllNotifications() {
+  notifications = [];
+  saveNotifications(notifications);
+  renderNotifications();
+}
+
+/* ==========================================================================
+   Dashboard Refresh & CRUD Operations
+   ========================================================================== */
+
+function refreshDashboard() {
+  renderFilterControls();
+  renderOverview();
+  renderTransactions();
+  renderReports();
+  renderSettings();
 }
 
 function addTransaction(transactionData) {
@@ -1119,7 +1559,7 @@ function showToast(message, variant = "success") {
 }
 
 /* ==========================================================================
-   Shared Modal Helpers (Focus Trapping & Scroll Lock)
+   Shared Modal Helpers
    ========================================================================== */
 
 function getFocusableElements(containerEl) {
@@ -1323,7 +1763,9 @@ function closeTransactionModal({ restoreFocus = true, focusTransactionId = null 
   }
 
   if (focusTransactionId) {
-    const updatedEditBtn = dom.transactionsListEl?.querySelector(
+    const activeContainer =
+      activeView === "overview" ? dom.overviewTransactionsListEl : dom.transactionsListEl;
+    const updatedEditBtn = activeContainer?.querySelector(
       `tr[data-transaction-id="${CSS.escape(focusTransactionId)}"] .action-btn-edit`
     );
     if (updatedEditBtn) {
@@ -1421,6 +1863,11 @@ function handleFormSubmit(event) {
     closeTransactionModal({ focusTransactionId: editedId });
 
     const label = validatedData.description || validatedData.category;
+    pushNotification({
+      kind: validatedData.type,
+      title: `Updated "${label}"`,
+      detail: `${formatInr(validatedData.amount)} \u2022 ${formatDisplayDate(validatedData.date)}`,
+    });
     if (saved) {
       showToast(`Updated "${label}" (${formatInr(validatedData.amount)}).`, "success");
     } else {
@@ -1438,6 +1885,11 @@ function handleFormSubmit(event) {
     closeTransactionModal();
 
     const label = newTx.description || newTx.category;
+    pushNotification({
+      kind: newTx.type,
+      title: `Added "${label}"`,
+      detail: `${newTx.type === "income" ? "+" : "-"}${formatInr(newTx.amount)} \u2022 ${newTx.category}`,
+    });
     if (saved) {
       showToast(`Saved "${label}" (${formatInr(newTx.amount)}).`, "success");
     } else {
@@ -1547,6 +1999,11 @@ function handleConfirmDelete() {
     const saved = saveTransactions(transactions);
     refreshDashboard();
     closeDeleteModal({ nextFocusEl: dom.addTransactionBtn });
+    pushNotification({
+      kind: "info",
+      title: "Cleared all transactions",
+      detail: "Your transaction history was reset.",
+    });
     if (saved) {
       showToast("Cleared all saved transactions.", "success");
     } else {
@@ -1569,7 +2026,9 @@ function handleConfirmDelete() {
   const saved = deleteTransaction(idToDelete);
 
   let nextFocusEl = dom.addTransactionBtn;
-  const remainingDeleteButtons = dom.transactionsListEl?.querySelectorAll(".action-btn-delete");
+  const activeContainer =
+    activeView === "overview" ? dom.overviewTransactionsListEl : dom.transactionsListEl;
+  const remainingDeleteButtons = activeContainer?.querySelectorAll(".action-btn-delete");
   if (remainingDeleteButtons && remainingDeleteButtons.length > 0) {
     const targetIndex = Math.min(Math.max(deletedIndex, 0), remainingDeleteButtons.length - 1);
     nextFocusEl = remainingDeleteButtons[targetIndex];
@@ -1577,6 +2036,11 @@ function handleConfirmDelete() {
 
   closeDeleteModal({ nextFocusEl });
 
+  pushNotification({
+    kind: "info",
+    title: `Deleted "${targetLabel}"`,
+    detail: "Transaction removed from history.",
+  });
   if (saved) {
     showToast(`Deleted "${targetLabel}".`, "success");
   } else {
@@ -1592,6 +2056,12 @@ function handleConfirmDelete() {
    ========================================================================== */
 
 function handleGlobalKeydown(event) {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+    event.preventDefault();
+    dom.globalSearchInput?.focus();
+    return;
+  }
+
   if (dom.deleteModal && !dom.deleteModal.hidden) {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -1612,6 +2082,12 @@ function handleGlobalKeydown(event) {
     return;
   }
 
+  if (event.key === "Escape" && dom.notificationsPanel && !dom.notificationsPanel.hidden) {
+    event.preventDefault();
+    setNotificationsPanelOpen(false, { restoreFocus: true });
+    return;
+  }
+
   if (event.key === "Escape" && dom.sidebar?.classList.contains("is-open")) {
     event.preventDefault();
     setSidebarOpen(false, { restoreFocus: true });
@@ -1619,6 +2095,31 @@ function handleGlobalKeydown(event) {
 }
 
 function initFiltersAndSearch() {
+  const handleSearchUpdate = (value) => {
+    filterState.searchQuery = value;
+    syncSearchInputs(value);
+    if (dom.clearFiltersBtn) {
+      dom.clearFiltersBtn.hidden = !hasActiveFilters();
+    }
+    renderOverviewRecentTransactions();
+    renderTransactions();
+  };
+
+  dom.globalSearchInput?.addEventListener("input", () => {
+    handleSearchUpdate(dom.globalSearchInput.value);
+  });
+
+  dom.globalSearchInput?.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && activeView !== "overview" && activeView !== "transactions") {
+      event.preventDefault();
+      setActiveView("transactions");
+    }
+  });
+
+  dom.searchInput?.addEventListener("input", () => {
+    handleSearchUpdate(dom.searchInput.value);
+  });
+
   dom.typeFilterBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       const nextType = btn.dataset.typeFilter || "all";
@@ -1651,28 +2152,42 @@ function initFiltersAndSearch() {
     renderTransactions();
   });
 
-  dom.searchInput?.addEventListener("input", () => {
-    filterState.searchQuery = dom.searchInput.value;
-    if (dom.clearFiltersBtn) {
-      dom.clearFiltersBtn.hidden = !hasActiveFilters();
-    }
-    renderTransactions();
-  });
-
   dom.clearFiltersBtn?.addEventListener("click", () => {
     clearAllFilters({ focusSearch: true });
+  });
+
+  dom.overviewPeriodSelect?.addEventListener("change", () => {
+    activeOverviewPeriod = dom.overviewPeriodSelect.value || "this-month";
+    renderOverview();
+  });
+
+  dom.periodTabBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const nextPeriod = btn.dataset.periodTab || "this-month";
+      if (activeOverviewPeriod === nextPeriod) {
+        return;
+      }
+      activeOverviewPeriod = nextPeriod;
+      renderOverview();
+    });
+  });
+
+  dom.viewAllBtn?.addEventListener("click", () => {
+    setActiveView("transactions");
   });
 }
 
 function initTransactionModal() {
-  if (!dom.addTransactionBtn || !dom.modal || !dom.form) {
+  if (!dom.modal || !dom.form) {
     return;
   }
 
   populateCategoryOptions(getSelectedTransactionType());
 
-  dom.addTransactionBtn.addEventListener("click", () => {
-    openTransactionModalForAdd(dom.addTransactionBtn);
+  dom.openAddModalBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      openTransactionModalForAdd(btn);
+    });
   });
 
   dom.modalCloseEls.forEach((el) => {
@@ -1699,30 +2214,33 @@ function initTransactionModal() {
   dom.form.addEventListener("submit", handleFormSubmit);
 }
 
+function handleTableRowAction(event) {
+  const button = event.target.closest("button[data-action]");
+  if (!button) {
+    return;
+  }
+
+  if (button.dataset.action === "clear-filters") {
+    clearAllFilters({ focusSearch: true });
+    return;
+  }
+
+  const row = button.closest("tr[data-transaction-id]");
+  const transactionId = row?.dataset.transactionId;
+  if (!transactionId) {
+    return;
+  }
+
+  if (button.dataset.action === "edit") {
+    openTransactionModalForEdit(transactionId, button);
+  } else if (button.dataset.action === "delete") {
+    openDeleteModal(transactionId, button);
+  }
+}
+
 function initTransactionActions() {
-  dom.transactionsListEl?.addEventListener("click", (event) => {
-    const button = event.target.closest("button[data-action]");
-    if (!button) {
-      return;
-    }
-
-    if (button.dataset.action === "clear-filters") {
-      clearAllFilters({ focusSearch: true });
-      return;
-    }
-
-    const row = button.closest("tr[data-transaction-id]");
-    const transactionId = row?.dataset.transactionId;
-    if (!transactionId) {
-      return;
-    }
-
-    if (button.dataset.action === "edit") {
-      openTransactionModalForEdit(transactionId, button);
-    } else if (button.dataset.action === "delete") {
-      openDeleteModal(transactionId, button);
-    }
-  });
+  dom.overviewTransactionsListEl?.addEventListener("click", handleTableRowAction);
+  dom.transactionsListEl?.addEventListener("click", handleTableRowAction);
 
   dom.deleteCancelEls.forEach((el) => {
     el.addEventListener("click", () => closeDeleteModal());
@@ -1735,12 +2253,36 @@ function initTransactionActions() {
     activeReportPeriod = dom.reportPeriodSelect.value || "all";
     renderReports();
   });
-  dom.reportsAddBtn?.addEventListener("click", () => {
-    openTransactionModalForAdd(dom.reportsAddBtn);
-  });
-  dom.exportDataBtn?.addEventListener("click", handleExportJson);
+
   dom.clearAllDataBtn?.addEventListener("click", () => {
     openClearAllModal(dom.clearAllDataBtn);
+  });
+
+  dom.notificationsBtn?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const isCurrentlyOpen = dom.notificationsPanel && !dom.notificationsPanel.hidden;
+    setNotificationsPanelOpen(!isCurrentlyOpen);
+  });
+
+  dom.clearNotificationsBtn?.addEventListener("click", () => {
+    clearAllNotifications();
+  });
+
+  document.addEventListener("click", (event) => {
+    if (
+      dom.notificationsPanel &&
+      !dom.notificationsPanel.hidden &&
+      dom.notifWrapper &&
+      !dom.notifWrapper.contains(event.target)
+    ) {
+      setNotificationsPanelOpen(false);
+    }
+  });
+
+  dom.profileAvatarBtn?.addEventListener("click", () => setActiveView("settings"));
+  dom.sidebarAccountBtn?.addEventListener("click", () => {
+    setActiveView("settings");
+    setSidebarOpen(false);
   });
 
   document.addEventListener("keydown", handleGlobalKeydown);
@@ -1752,11 +2294,17 @@ function initTransactionActions() {
 
 function init() {
   transactions = loadTransactions();
+  notifications = loadNotifications();
+  if (dom.sidebarPeriodLabelEl) {
+    dom.sidebarPeriodLabelEl.textContent = fullMonthFormatter.format(new Date());
+  }
+
   initNavigationDrawer();
   initFiltersAndSearch();
   initTransactionModal();
   initTransactionActions();
   refreshDashboard();
+  renderNotifications();
 
   const initialHash = window.location?.hash?.replace("#", "");
   if (initialHash && VIEW_HEADERS[initialHash]) {
