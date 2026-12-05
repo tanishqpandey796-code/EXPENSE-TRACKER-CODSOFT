@@ -107,8 +107,6 @@ const dom = {
 
   pageHeadingEl: document.getElementById("page-heading"),
   pageSubtitleEl: document.getElementById("page-subtitle"),
-  headerPeriodWrap: document.getElementById("header-period-wrap"),
-  overviewPeriodSelect: document.getElementById("overview-period-select"),
   headerAddBtn: document.getElementById("header-add-btn"),
   openAddModalBtns: document.querySelectorAll("[data-open-add-modal]"),
 
@@ -498,25 +496,21 @@ const VIEW_HEADERS = {
   overview: {
     title: "Welcome back, Tanishq! \uD83D\uDC4B",
     subtitle: "Track your expenses, plan better, and achieve your goals.",
-    showPeriod: true,
     showHeaderAdd: false,
   },
   transactions: {
     title: "All Transactions",
     subtitle: "Search, filter, edit, or manage your saved income and expenses.",
-    showPeriod: false,
     showHeaderAdd: true,
   },
   reports: {
     title: "Financial Reports",
     subtitle: "Category breakdowns, savings rate, and month-by-month cash flow.",
-    showPeriod: false,
     showHeaderAdd: true,
   },
   settings: {
     title: "Settings",
     subtitle: "Manage your account preferences and transaction history.",
-    showPeriod: false,
     showHeaderAdd: false,
   },
 };
@@ -551,7 +545,6 @@ function setActiveView(viewName) {
   const headerConfig = VIEW_HEADERS[validView];
   if (dom.pageHeadingEl) dom.pageHeadingEl.textContent = headerConfig.title;
   if (dom.pageSubtitleEl) dom.pageSubtitleEl.textContent = headerConfig.subtitle;
-  if (dom.headerPeriodWrap) dom.headerPeriodWrap.hidden = !headerConfig.showPeriod;
   if (dom.headerAddBtn) dom.headerAddBtn.hidden = !headerConfig.showHeaderAdd;
 
   dom.navLinks.forEach((link) => {
@@ -874,10 +867,6 @@ function renderSummaryCards() {
 function renderSpendingOverview() {
   const periodTx = getTransactionsForPeriod(activeOverviewPeriod);
   const { items, totalAmount } = getCategoryBreakdown(periodTx, "expense");
-
-  if (dom.overviewPeriodSelect) {
-    dom.overviewPeriodSelect.value = activeOverviewPeriod;
-  }
 
   dom.periodTabBtns.forEach((btn) => {
     const isActive = btn.dataset.periodTab === activeOverviewPeriod;
@@ -2153,11 +2142,6 @@ function initFiltersAndSearch() {
 
   dom.clearFiltersBtn?.addEventListener("click", () => {
     clearAllFilters({ focusSearch: true });
-  });
-
-  dom.overviewPeriodSelect?.addEventListener("change", () => {
-    activeOverviewPeriod = dom.overviewPeriodSelect.value || "this-month";
-    renderOverview();
   });
 
   dom.periodTabBtns.forEach((btn) => {

@@ -630,39 +630,8 @@ a {
   flex-wrap: wrap;
 }
 
-.period-pill-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.45rem 0.85rem;
-  border-radius: 12px;
-  background-color: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  box-shadow: var(--shadow-sm);
-}
-
-.period-pill-wrap[hidden],
 .btn-dark-pill[hidden] {
   display: none;
-}
-
-.period-pill-icon {
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
-
-.period-select {
-  border: 0;
-  background: transparent;
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  cursor: pointer;
-  padding-right: 0.25rem;
-}
-
-.period-select:focus {
-  outline: none;
 }
 
 /* Buttons */
