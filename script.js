@@ -94,7 +94,6 @@ const dom = {
   sidebarBackdrop: document.querySelector("[data-sidebar-backdrop]"),
   navLinks: document.querySelectorAll(".nav-link"),
   sidebarPeriodLabelEl: document.getElementById("sidebar-period-label"),
-  sidebarAccountBtn: document.getElementById("sidebar-account-btn"),
 
   globalSearchInput: document.getElementById("global-search"),
   notifWrapper: document.getElementById("notif-wrapper"),
@@ -2280,10 +2279,6 @@ function initTransactionActions() {
   });
 
   dom.profileAvatarBtn?.addEventListener("click", () => setActiveView("settings"));
-  dom.sidebarAccountBtn?.addEventListener("click", () => {
-    setActiveView("settings");
-    setSidebarOpen(false);
-  });
 
   document.addEventListener("keydown", handleGlobalKeydown);
 }
