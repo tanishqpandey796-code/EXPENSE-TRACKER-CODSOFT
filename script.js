@@ -17,6 +17,7 @@
 const STORAGE_KEY = "spendwise_transactions_v1";
 const NOTIFICATIONS_STORAGE_KEY = "spendwise_notifications_v1";
 const PROFILE_STORAGE_KEY = "spendwise_profile_v1";
+const ACCOUNTS_STORAGE_KEY = "spendwise_accounts_v1";
 
 const CATEGORIES_BY_TYPE = {
   expense: [
@@ -51,7 +52,15 @@ const DEFAULT_LEGEND_CATEGORIES = [
 
 let transactions = [];
 let notifications = [];
-let userProfile = { name: "Tanishq Pandey", tagline: "", loggedIn: true };
+let userProfile = {
+  name: "Tanishq Pandey",
+  tagline: "",
+  email: "",
+  loggedIn: false,
+  rememberMe: true,
+};
+let authMode = "signin";
+let authTheme = "light";
 let editingTransactionId = null;
 let pendingDeleteId = null;
 let pendingClearAll = false;
@@ -101,9 +110,26 @@ const dom = {
 
   appShell: document.getElementById("app-shell"),
   loggedOutScreen: document.getElementById("logged-out-screen"),
+  authThemeToggleBtn: document.getElementById("auth-theme-toggle"),
+  authThemeLabelEl: document.getElementById("auth-theme-label"),
+  authHeadingEl: document.getElementById("auth-heading"),
+  authSubtitleEl: document.getElementById("auth-subtitle"),
+  authNameField: document.getElementById("auth-name-field"),
+  authOptionsRow: document.getElementById("auth-options-row"),
   signinForm: document.getElementById("signin-form"),
   signinNameInput: document.getElementById("signin-name-input"),
   signinNameErrorEl: document.getElementById("signin-name-error"),
+  signinEmailInput: document.getElementById("signin-email-input"),
+  signinEmailErrorEl: document.getElementById("signin-email-error"),
+  signinPasswordInput: document.getElementById("signin-password-input"),
+  signinPasswordErrorEl: document.getElementById("signin-password-error"),
+  togglePasswordBtn: document.getElementById("toggle-password-btn"),
+  rememberMeCheckbox: document.getElementById("remember-me-checkbox"),
+  forgotPasswordBtn: document.getElementById("forgot-password-btn"),
+  authSubmitBtn: document.getElementById("auth-submit-btn"),
+  googleSigninBtn: document.getElementById("google-signin-btn"),
+  authSwitchPromptEl: document.getElementById("auth-switch-prompt"),
+  authModeToggleBtn: document.getElementById("auth-mode-toggle"),
 
   globalSearchInput: document.getElementById("global-search"),
   notifWrapper: document.getElementById("notif-wrapper"),
@@ -1509,7 +1535,13 @@ function loadUserProfile() {
   try {
     const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
     if (!raw) {
-      return { name: "Tanishq Pandey", tagline: "", loggedIn: true };
+      return {
+        name: "Tanishq Pandey",
+        tagline: "",
+        email: "",
+        loggedIn: false,
+        rememberMe: true,
+      };
     }
     const parsed = JSON.parse(raw);
     const name =
@@ -1518,19 +1550,137 @@ function loadUserProfile() {
         : "Tanishq Pandey";
     const tagline =
       parsed && typeof parsed.tagline === "string" ? parsed.tagline.trim() : "";
-    const loggedIn = parsed && typeof parsed.loggedIn === "boolean" ? parsed.loggedIn : true;
-    return { name, tagline, loggedIn };
+    const email =
+      parsed && typeof parsed.email === "string" ? parsed.email.trim() : "";
+    const rememberMe =
+      parsed && typeof parsed.rememberMe === "boolean" ? parsed.rememberMe : true;
+    const loggedIn =
+      rememberMe && parsed && typeof parsed.loggedIn === "boolean"
+        ? parsed.loggedIn
+        : false;
+    return { name, tagline, email, loggedIn, rememberMe };
   } catch (error) {
     console.warn("Unable to load profile:", error);
-    return { name: "Tanishq Pandey", tagline: "", loggedIn: true };
+    return {
+      name: "Tanishq Pandey",
+      tagline: "",
+      email: "",
+      loggedIn: false,
+      rememberMe: true,
+    };
   }
 }
 
 function saveUserProfile(profile) {
   try {
-    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+    const persisted = profile.rememberMe
+      ? profile
+      : { ...profile, loggedIn: false };
+    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(persisted));
   } catch (error) {
     console.warn("Unable to save profile:", error);
+  }
+}
+
+function loadAccounts() {
+  try {
+    const raw = window.localStorage.getItem(ACCOUNTS_STORAGE_KEY);
+    if (!raw) {
+      return [];
+    }
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (error) {
+    console.warn("Unable to load accounts:", error);
+    return [];
+  }
+}
+
+function saveAccounts(list) {
+  try {
+    window.localStorage.setItem(ACCOUNTS_STORAGE_KEY, JSON.stringify(list));
+  } catch (error) {
+    console.warn("Unable to save accounts:", error);
+  }
+}
+
+function deriveNameFromEmail(email) {
+  const localPart = String(email || "").split("@")[0] || "User";
+  const cleaned = localPart.replace(/[._-]+/g, " ").trim();
+  return cleaned || "User";
+}
+
+function setAuthFieldError(inputEl, errorEl, message) {
+  if (!inputEl || !errorEl) {
+    return;
+  }
+  const hasError = Boolean(message);
+  inputEl.setAttribute("aria-invalid", hasError ? "true" : "false");
+  errorEl.textContent = message;
+  errorEl.hidden = !hasError;
+}
+
+function clearAuthErrors() {
+  setAuthFieldError(dom.signinNameInput, dom.signinNameErrorEl, "");
+  setAuthFieldError(dom.signinEmailInput, dom.signinEmailErrorEl, "");
+  setAuthFieldError(dom.signinPasswordInput, dom.signinPasswordErrorEl, "");
+}
+
+function setAuthMode(mode) {
+  authMode = mode === "signup" ? "signup" : "signin";
+  const isSignup = authMode === "signup";
+
+  if (dom.authNameField) dom.authNameField.hidden = !isSignup;
+  if (dom.authOptionsRow) dom.authOptionsRow.hidden = isSignup;
+  if (dom.authHeadingEl) {
+    dom.authHeadingEl.textContent = isSignup ? "Create Account" : "Welcome Back!";
+  }
+  if (dom.authSubtitleEl) {
+    dom.authSubtitleEl.textContent = isSignup
+      ? "Start tracking your finances with SpendWise"
+      : "Sign in to your SpendWise account";
+  }
+  if (dom.authSubmitBtn) {
+    const labelSpan = dom.authSubmitBtn.querySelector("span");
+    if (labelSpan) {
+      labelSpan.textContent = isSignup ? "Create Account" : "Sign In";
+    }
+  }
+  if (dom.authSwitchPromptEl) {
+    dom.authSwitchPromptEl.textContent = isSignup
+      ? "Already have an account?"
+      : "Don't have an account?";
+  }
+  if (dom.authModeToggleBtn) {
+    dom.authModeToggleBtn.textContent = isSignup ? "Sign In" : "Sign Up";
+  }
+
+  clearAuthErrors();
+}
+
+function togglePasswordVisibility() {
+  if (!dom.signinPasswordInput || !dom.togglePasswordBtn) {
+    return;
+  }
+  const isCurrentlyPassword = dom.signinPasswordInput.type === "password";
+  dom.signinPasswordInput.type = isCurrentlyPassword ? "text" : "password";
+  dom.togglePasswordBtn.setAttribute("aria-pressed", String(isCurrentlyPassword));
+  dom.togglePasswordBtn.setAttribute(
+    "aria-label",
+    isCurrentlyPassword ? "Hide password" : "Show password"
+  );
+  dom.togglePasswordBtn.innerHTML = isCurrentlyPassword
+    ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>'
+    : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg>';
+}
+
+function toggleAuthTheme() {
+  authTheme = authTheme === "light" ? "dark" : "light";
+  if (dom.loggedOutScreen) {
+    dom.loggedOutScreen.setAttribute("data-auth-theme", authTheme);
+  }
+  if (dom.authThemeLabelEl) {
+    dom.authThemeLabelEl.textContent = authTheme === "dark" ? "Dark Mode" : "Light Mode";
   }
 }
 
@@ -1597,40 +1747,138 @@ function handleLogout() {
   setSidebarOpen(false);
   userProfile = { ...userProfile, loggedIn: false };
   saveUserProfile(userProfile);
+  setAuthMode("signin");
   syncAuthScreen();
 
-  if (dom.signinNameInput) {
-    dom.signinNameInput.value = userProfile.name;
-    dom.signinNameInput.setAttribute("aria-invalid", "false");
+  if (dom.signinEmailInput) {
+    dom.signinEmailInput.value = userProfile.email || "";
   }
-  if (dom.signinNameErrorEl) {
-    dom.signinNameErrorEl.textContent = "";
-    dom.signinNameErrorEl.hidden = true;
+  if (dom.signinPasswordInput) {
+    dom.signinPasswordInput.value = "";
+    if (dom.signinPasswordInput.type !== "password") {
+      togglePasswordVisibility();
+    }
   }
-  dom.signinNameInput?.focus();
+  clearAuthErrors();
+  dom.signinEmailInput?.focus();
   showToast("Logged out successfully.", "success");
 }
 
-function handleSignIn(event) {
-  event.preventDefault();
-  const enteredName = dom.signinNameInput?.value.trim() ?? "";
-
-  if (!enteredName) {
-    if (dom.signinNameInput) dom.signinNameInput.setAttribute("aria-invalid", "true");
-    if (dom.signinNameErrorEl) {
-      dom.signinNameErrorEl.textContent = "Please enter your name to sign in.";
-      dom.signinNameErrorEl.hidden = false;
-    }
-    dom.signinNameInput?.focus();
-    return;
-  }
-
-  userProfile = { ...userProfile, name: enteredName, loggedIn: true };
+function completeLogin(profileUpdates, toastMessage) {
+  userProfile = { ...userProfile, ...profileUpdates, loggedIn: true };
   saveUserProfile(userProfile);
   syncAuthScreen();
   renderUserProfile();
   setActiveView("overview");
-  showToast(`Welcome back, ${getFirstName(enteredName)}!`, "success");
+  showToast(toastMessage, "success");
+}
+
+function handleSignIn(event) {
+  event.preventDefault();
+  clearAuthErrors();
+
+  const email = dom.signinEmailInput?.value.trim() ?? "";
+  const password = dom.signinPasswordInput?.value ?? "";
+  const rememberMe = dom.rememberMeCheckbox ? dom.rememberMeCheckbox.checked : true;
+  const isSignup = authMode === "signup";
+  const enteredName = dom.signinNameInput?.value.trim() ?? "";
+
+  let firstInvalid = null;
+
+  if (isSignup && !enteredName) {
+    setAuthFieldError(dom.signinNameInput, dom.signinNameErrorEl, "Please enter your full name.");
+    firstInvalid = firstInvalid || dom.signinNameInput;
+  }
+
+  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!email || !emailPattern.test(email)) {
+    setAuthFieldError(
+      dom.signinEmailInput,
+      dom.signinEmailErrorEl,
+      "Please enter a valid email address."
+    );
+    firstInvalid = firstInvalid || dom.signinEmailInput;
+  }
+
+  if (!password || password.length < 6) {
+    setAuthFieldError(
+      dom.signinPasswordInput,
+      dom.signinPasswordErrorEl,
+      "Password must be at least 6 characters."
+    );
+    firstInvalid = firstInvalid || dom.signinPasswordInput;
+  }
+
+  if (firstInvalid) {
+    firstInvalid.focus();
+    return;
+  }
+
+  const accounts = loadAccounts();
+  const normalizedEmail = email.toLowerCase();
+  const existingAccount = accounts.find((acc) => acc.email.toLowerCase() === normalizedEmail);
+
+  if (isSignup) {
+    if (existingAccount) {
+      setAuthFieldError(
+        dom.signinEmailInput,
+        dom.signinEmailErrorEl,
+        "Account already exists for this email. Please Sign In."
+      );
+      dom.signinEmailInput?.focus();
+      return;
+    }
+
+    const updatedAccounts = [...accounts, { name: enteredName, email: normalizedEmail, password }];
+    saveAccounts(updatedAccounts);
+    completeLogin(
+      { name: enteredName, tagline: normalizedEmail, email: normalizedEmail, rememberMe },
+      `Welcome to SpendWise, ${getFirstName(enteredName)}!`
+    );
+    return;
+  }
+
+  if (existingAccount) {
+    if (existingAccount.password !== password) {
+      setAuthFieldError(
+        dom.signinPasswordInput,
+        dom.signinPasswordErrorEl,
+        "Incorrect password. Please try again."
+      );
+      dom.signinPasswordInput?.focus();
+      return;
+    }
+
+    completeLogin(
+      {
+        name: existingAccount.name,
+        tagline: existingAccount.email,
+        email: existingAccount.email,
+        rememberMe,
+      },
+      `Welcome back, ${getFirstName(existingAccount.name)}!`
+    );
+    return;
+  }
+
+  const resolvedName =
+    userProfile.email && userProfile.email.toLowerCase() === normalizedEmail
+      ? userProfile.name
+      : deriveNameFromEmail(email);
+
+  completeLogin(
+    { name: resolvedName, tagline: normalizedEmail, email: normalizedEmail, rememberMe },
+    `Welcome back, ${getFirstName(resolvedName)}!`
+  );
+}
+
+function handleGoogleSignIn() {
+  const rememberMe = dom.rememberMeCheckbox ? dom.rememberMeCheckbox.checked : true;
+  const googleName = userProfile.name || "Tanishq Pandey";
+  completeLogin(
+    { name: googleName, rememberMe },
+    `Signed in as ${getFirstName(googleName)}.`
+  );
 }
 
 function openEditProfileModal(triggerEl = dom.editProfileBtn) {
@@ -2277,7 +2525,11 @@ function handleConfirmDelete() {
    ========================================================================== */
 
 function handleGlobalKeydown(event) {
-  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+  if (
+    userProfile.loggedIn &&
+    (event.ctrlKey || event.metaKey) &&
+    event.key.toLowerCase() === "k"
+  ) {
     event.preventDefault();
     dom.globalSearchInput?.focus();
     return;
@@ -2546,12 +2798,23 @@ function initTransactionActions() {
   dom.logoutBtn?.addEventListener("click", handleLogout);
 
   dom.signinNameInput?.addEventListener("input", () => {
-    dom.signinNameInput.setAttribute("aria-invalid", "false");
-    if (dom.signinNameErrorEl) {
-      dom.signinNameErrorEl.textContent = "";
-      dom.signinNameErrorEl.hidden = true;
-    }
+    setAuthFieldError(dom.signinNameInput, dom.signinNameErrorEl, "");
   });
+  dom.signinEmailInput?.addEventListener("input", () => {
+    setAuthFieldError(dom.signinEmailInput, dom.signinEmailErrorEl, "");
+  });
+  dom.signinPasswordInput?.addEventListener("input", () => {
+    setAuthFieldError(dom.signinPasswordInput, dom.signinPasswordErrorEl, "");
+  });
+  dom.togglePasswordBtn?.addEventListener("click", togglePasswordVisibility);
+  dom.authModeToggleBtn?.addEventListener("click", () => {
+    setAuthMode(authMode === "signin" ? "signup" : "signin");
+  });
+  dom.forgotPasswordBtn?.addEventListener("click", () => {
+    showToast("Tip: Use Sign Up to register a new password or Continue with Google.", "success");
+  });
+  dom.authThemeToggleBtn?.addEventListener("click", toggleAuthTheme);
+  dom.googleSigninBtn?.addEventListener("click", handleGoogleSignIn);
   dom.signinForm?.addEventListener("submit", handleSignIn);
 
   document.addEventListener("keydown", handleGlobalKeydown);
@@ -2575,6 +2838,7 @@ function init() {
   initTransactionActions();
   refreshDashboard();
   renderNotifications();
+  setAuthMode("signin");
   syncAuthScreen();
 
   const initialHash = window.location?.hash?.replace("#", "");

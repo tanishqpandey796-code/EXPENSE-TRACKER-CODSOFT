@@ -8,7 +8,7 @@
   <script src="script.js" defer></script>
 </head>
 <body>
-  <div class="app-shell" id="app-shell">
+  <div class="app-shell" id="app-shell" hidden>
     <!-- Mobile Sidebar Backdrop -->
     <div class="sidebar-backdrop" data-sidebar-backdrop hidden></div>
 
@@ -654,41 +654,256 @@
     </div>
   </div>
 
-  <!-- Signed Out Screen -->
-  <main class="auth-screen" id="logged-out-screen" hidden>
-    <div class="auth-card card">
-      <div class="auth-brand">
-        <span class="brand-icon" aria-hidden="true">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-            <path d="M12 2 4 6.5v5c0 5.1 3.4 9.6 8 10.5 4.6-.9 8-5.4 8-10.5v-5L12 2Z" fill="#2563eb"/>
-            <path d="M14.8 9.2c0-1.1-1.1-1.9-2.8-1.9-1.6 0-2.7.7-2.7 1.8 0 1 .9 1.6 2.5 1.9l1 .2c1.4.3 2.2.8 2.2 1.9 0 1.2-1.2 2.1-3 2.1-1.7 0-2.9-.7-3.1-1.9" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <span class="auth-brand-name">SpendWise</span>
-      </div>
+  <!-- Page 1: Split-Screen Login / Sign Up -->
+  <main class="auth-screen" id="logged-out-screen">
+    <div class="auth-split-card">
+      <!-- Left Dark Navy Hero -->
+      <section class="auth-hero" aria-label="SpendWise overview">
+        <div class="auth-hero-top">
+          <div class="auth-hero-brand">
+            <span class="auth-logo-mark" aria-hidden="true">
+              <svg width="28" height="28" viewBox="0 0 32 32" fill="none">
+                <path d="M16 3 6 8.5v7c0 6.5 4.2 12.1 10 13.5 5.8-1.4 10-7 10-13.5v-7L16 3Z" fill="url(#authLogoGrad)"/>
+                <path d="M20.2 12.2c0-1.5-1.6-2.5-4.1-2.5-2.3 0-3.9 1-3.9 2.4 0 1.4 1.3 2.2 3.7 2.6l1.4.3c2 .4 3.1 1.1 3.1 2.6 0 1.7-1.7 2.8-4.3 2.8-2.4 0-4.1-1-4.4-2.6" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"/>
+                <defs>
+                  <linearGradient id="authLogoGrad" x1="6" y1="3" x2="26" y2="29" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#38bdf8"/>
+                    <stop offset="1" stop-color="#2563eb"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </span>
+            <span class="auth-hero-wordmark">Spend<span class="auth-hero-wordmark-blue">Wise</span></span>
+          </div>
 
-      <h1 class="auth-title">You have logged out</h1>
-      <p class="auth-subtitle">Enter your name below to sign back in to your expense tracker.</p>
+          <h1 class="auth-hero-heading">
+            Take Control<br>
+            of Your <span class="auth-hero-accent">Finances</span>
+          </h1>
+          <p class="auth-hero-subtitle">Track expenses, plan better, and achieve your goals.</p>
 
-      <form id="signin-form" class="auth-form" novalidate>
-        <div class="form-field">
-          <label for="signin-name-input" class="form-label">Your Name</label>
-          <input
-            type="text"
-            id="signin-name-input"
-            class="form-input"
-            maxlength="40"
-            value="Tanishq Pandey"
-            placeholder="Enter your name"
-            required
-          >
-          <p class="field-error" id="signin-name-error" hidden></p>
+          <ul class="auth-feature-list">
+            <li class="auth-feature-item">
+              <span class="auth-feature-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 3v18h18"/>
+                  <path d="m19 9-5 5-4-4-3 3"/>
+                </svg>
+              </span>
+              <span>Track Your Spending</span>
+            </li>
+            <li class="auth-feature-item">
+              <span class="auth-feature-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"/>
+                  <circle cx="12" cy="12" r="5"/>
+                  <circle cx="12" cy="12" r="1.5" fill="currentColor"/>
+                </svg>
+              </span>
+              <span>Set Savings Goals</span>
+            </li>
+            <li class="auth-feature-item">
+              <span class="auth-feature-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="m9 12 2 2 4-4"/>
+                </svg>
+              </span>
+              <span>Manage Your Money Securely</span>
+            </li>
+          </ul>
         </div>
-        <button type="submit" class="btn-dark-pill auth-submit-btn">
-          <span>Sign In</span>
-          <span aria-hidden="true">&rarr;</span>
-        </button>
-      </form>
+
+        <div class="auth-illustration" aria-hidden="true">
+          <svg width="260" height="140" viewBox="0 0 260 140" fill="none">
+            <!-- Growth Card -->
+            <g transform="rotate(-7 95 78)">
+              <rect x="28" y="34" width="134" height="84" rx="12" fill="url(#chartCardGrad)" stroke="rgba(147,197,253,0.28)" stroke-width="1.2"/>
+              <rect x="42" y="47" width="38" height="6" rx="3" fill="rgba(147,197,253,0.35)"/>
+              <rect x="42" y="58" width="24" height="5" rx="2.5" fill="rgba(147,197,253,0.22)"/>
+              <path d="M40 100 L66 84 L90 91 L118 66 L146 52" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M138 50 L147 51 L145 60" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <circle cx="66" cy="84" r="3.5" fill="#93c5fd"/>
+              <circle cx="90" cy="91" r="3.5" fill="#93c5fd"/>
+              <circle cx="118" cy="66" r="3.5" fill="#93c5fd"/>
+            </g>
+            <!-- Coin Stack -->
+            <ellipse cx="144" cy="116" rx="16" ry="5" fill="#d97706"/>
+            <rect x="128" y="106" width="32" height="10" fill="#f59e0b"/>
+            <ellipse cx="144" cy="106" rx="16" ry="5" fill="#fbbf24"/>
+            <rect x="128" y="96" width="32" height="10" fill="#f59e0b"/>
+            <ellipse cx="144" cy="96" rx="16" ry="5" fill="#fcd34d"/>
+            <!-- Rupee Coin -->
+            <circle cx="174" cy="88" r="26" fill="url(#rupeeCoinGrad)" stroke="#fef08a" stroke-width="2"/>
+            <circle cx="174" cy="88" r="20" fill="none" stroke="rgba(180,83,9,0.25)" stroke-width="1.5"/>
+            <path d="M167 79h14M167 85h14M168 91l9 9M167 91h4.5c4 0 5.5-2.2 5.5-6" stroke="#b45309" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <!-- Plant Pot & Leaves -->
+            <path d="M206 96h24l-3 22h-18l-3-22Z" fill="#2563eb"/>
+            <rect x="203" y="92" width="30" height="5" rx="2.5" fill="#3b82f6"/>
+            <path d="M218 92V62" stroke="#10b981" stroke-width="2.4" stroke-linecap="round"/>
+            <path d="M218 82c-10 0-16-6-16-14 8 0 16 6 16 14Z" fill="#10b981"/>
+            <path d="M218 76c10 0 17-7 17-15-9 0-17 7-17 15Z" fill="#34d399"/>
+            <path d="M218 65c-7-4-10-11-6-18 6 4 10 11 6 18Z" fill="#059669"/>
+            <defs>
+              <linearGradient id="chartCardGrad" x1="28" y1="34" x2="162" y2="118" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#1e3a8a"/>
+                <stop offset="1" stop-color="#0f2557"/>
+              </linearGradient>
+              <linearGradient id="rupeeCoinGrad" x1="154" y1="66" x2="196" y2="110" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#fde047"/>
+                <stop offset="1" stop-color="#f59e0b"/>
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+      </section>
+
+      <!-- Right Login / Sign Up Form Panel -->
+      <section class="auth-panel" aria-labelledby="auth-heading">
+        <div class="auth-panel-top">
+          <button type="button" class="auth-theme-pill" id="auth-theme-toggle" aria-label="Toggle color theme">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="#f59e0b" stroke="#f59e0b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="4"/>
+              <path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <span id="auth-theme-label">Light Mode</span>
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="auth-form-container">
+          <div class="auth-panel-logo" aria-hidden="true">
+            <svg width="44" height="44" viewBox="0 0 32 32" fill="none">
+              <path d="M16 3 6 8.5v7c0 6.5 4.2 12.1 10 13.5 5.8-1.4 10-7 10-13.5v-7L16 3Z" fill="url(#panelLogoGrad)"/>
+              <path d="M20.2 12.2c0-1.5-1.6-2.5-4.1-2.5-2.3 0-3.9 1-3.9 2.4 0 1.4 1.3 2.2 3.7 2.6l1.4.3c2 .4 3.1 1.1 3.1 2.6 0 1.7-1.7 2.8-4.3 2.8-2.4 0-4.1-1-4.4-2.6" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"/>
+              <defs>
+                <linearGradient id="panelLogoGrad" x1="6" y1="3" x2="26" y2="29" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#3b82f6"/>
+                  <stop offset="1" stop-color="#1d4ed8"/>
+                </linearGradient>
+              </defs>
+            </svg>
+          </div>
+
+          <h2 class="auth-title" id="auth-heading">Welcome Back!</h2>
+          <p class="auth-subtitle" id="auth-subtitle">Sign in to your SpendWise account</p>
+
+          <form id="signin-form" class="auth-form" novalidate>
+            <div class="form-field" id="auth-name-field" hidden>
+              <label for="signin-name-input" class="sr-only">Full Name</label>
+              <div class="auth-input-wrap">
+                <span class="auth-input-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/>
+                    <circle cx="12" cy="7" r="4"/>
+                  </svg>
+                </span>
+                <input
+                  type="text"
+                  id="signin-name-input"
+                  class="auth-input"
+                  maxlength="40"
+                  placeholder="Full Name"
+                  autocomplete="name"
+                >
+              </div>
+              <p class="field-error" id="signin-name-error" hidden></p>
+            </div>
+
+            <div class="form-field">
+              <label for="signin-email-input" class="sr-only">Email Address</label>
+              <div class="auth-input-wrap">
+                <span class="auth-input-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="20" height="16" x="2" y="4" rx="2"/>
+                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                  </svg>
+                </span>
+                <input
+                  type="email"
+                  id="signin-email-input"
+                  class="auth-input"
+                  placeholder="Email Address"
+                  autocomplete="email"
+                  required
+                  aria-describedby="signin-email-error"
+                >
+              </div>
+              <p class="field-error" id="signin-email-error" hidden></p>
+            </div>
+
+            <div class="form-field">
+              <label for="signin-password-input" class="sr-only">Password</label>
+              <div class="auth-input-wrap">
+                <span class="auth-input-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                    <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                  </svg>
+                </span>
+                <input
+                  type="password"
+                  id="signin-password-input"
+                  class="auth-input auth-input-password"
+                  placeholder="Password"
+                  autocomplete="current-password"
+                  required
+                  aria-describedby="signin-password-error"
+                >
+                <button
+                  type="button"
+                  class="auth-eye-btn"
+                  id="toggle-password-btn"
+                  aria-label="Show password"
+                  aria-pressed="false"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/>
+                    <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/>
+                    <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/>
+                    <line x1="2" x2="22" y1="2" y2="22"/>
+                  </svg>
+                </button>
+              </div>
+              <p class="field-error" id="signin-password-error" hidden></p>
+            </div>
+
+            <div class="auth-options-row" id="auth-options-row">
+              <label class="auth-remember">
+                <input type="checkbox" id="remember-me-checkbox" checked>
+                <span>Remember me</span>
+              </label>
+              <button type="button" class="auth-forgot-link" id="forgot-password-btn">
+                Forgot Password?
+              </button>
+            </div>
+
+            <button type="submit" class="auth-submit-btn" id="auth-submit-btn">
+              <span>Sign In</span>
+              <span aria-hidden="true">&rarr;</span>
+            </button>
+          </form>
+
+          <div class="auth-divider"><span>or</span></div>
+
+          <button type="button" class="auth-google-btn" id="google-signin-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#EA4335" d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.09 14.97 0 12 0 7.31 0 3.26 2.69 1.29 6.61l3.66 2.84C5.81 6.86 8.65 5 12 5Z"/>
+              <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58l3.76 2.91c2.2-2.03 3.66-5.02 3.66-8.73Z"/>
+              <path fill="#FBBC05" d="M4.95 14.55A7.06 7.06 0 0 1 4.58 12c0-.88.15-1.74.37-2.55L1.29 6.61A11.96 11.96 0 0 0 0 12c0 1.94.46 3.77 1.29 5.39l3.66-2.84Z"/>
+              <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.76-2.91c-1.08.72-2.45 1.16-4.17 1.16-3.35 0-6.19-1.86-7.05-4.45l-3.66 2.84C3.26 21.31 7.31 24 12 24Z"/>
+            </svg>
+            <span>Continue with Google</span>
+          </button>
+
+          <p class="auth-switch-row">
+            <span id="auth-switch-prompt">Don't have an account?</span>
+            <button type="button" class="auth-switch-link" id="auth-mode-toggle">Sign Up</button>
+          </p>
+        </div>
+      </section>
     </div>
   </main>
 
