@@ -196,7 +196,13 @@
                 <span class="profile-avatar-lg" id="profile-panel-avatar" aria-hidden="true">TP</span>
                 <div class="profile-identity">
                   <h2 class="profile-name" id="profile-panel-name">Tanishq Pandey</h2>
-                  <p class="profile-role">Personal Account</p>
+                  <p class="profile-role" id="profile-panel-tagline" hidden></p>
+                  <button type="button" class="profile-edit-link" id="edit-profile-btn">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>
+                    </svg>
+                    <span>Edit Profile</span>
+                  </button>
                 </div>
               </div>
 
@@ -634,8 +640,8 @@
               <p class="section-subtitle">Manage your personal workspace preferences.</p>
               <dl class="settings-details">
                 <div class="settings-row">
-                  <dt>Account</dt>
-                  <dd>Personal Account</dd>
+                  <dt>Name</dt>
+                  <dd id="settings-account-name">Tanishq Pandey</dd>
                 </div>
                 <div class="settings-row">
                   <dt>Currency</dt>
@@ -870,6 +876,73 @@
           Delete Transaction
         </button>
       </div>
+    </div>
+  </div>
+
+  <!-- Edit Profile Modal -->
+  <div
+    class="modal-overlay"
+    id="profile-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="profile-modal-title"
+    hidden
+  >
+    <div class="modal-backdrop" data-profile-close></div>
+    <div class="modal-dialog modal-dialog-sm card">
+      <div class="modal-header">
+        <div>
+          <h2 class="modal-title" id="profile-modal-title">Edit Profile</h2>
+          <p class="modal-subtitle">Update your display name and profile note.</p>
+        </div>
+        <button
+          type="button"
+          class="icon-button"
+          data-profile-close
+          aria-label="Close edit profile modal"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/>
+            <path d="m6 6 12 12"/>
+          </svg>
+        </button>
+      </div>
+
+      <form id="edit-profile-form" class="modal-form" novalidate>
+        <div class="form-field">
+          <label for="edit-profile-name" class="form-label">
+            Full Name <span class="required-mark" aria-hidden="true">*</span>
+          </label>
+          <input
+            type="text"
+            id="edit-profile-name"
+            class="form-input"
+            maxlength="40"
+            placeholder="Enter your name"
+            required
+            aria-describedby="edit-profile-name-error"
+          >
+          <p class="field-error" id="edit-profile-name-error" hidden></p>
+        </div>
+
+        <div class="form-field">
+          <label for="edit-profile-tagline" class="form-label">
+            Email or Note <span class="optional-label">(optional)</span>
+          </label>
+          <input
+            type="text"
+            id="edit-profile-tagline"
+            class="form-input"
+            maxlength="60"
+            placeholder="e.g., tanishq@example.com"
+          >
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" data-profile-close>Cancel</button>
+          <button type="submit" class="btn-primary">Save Profile</button>
+        </div>
+      </form>
     </div>
   </div>
 

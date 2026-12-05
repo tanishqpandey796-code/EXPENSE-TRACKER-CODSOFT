@@ -51,7 +51,7 @@ const DEFAULT_LEGEND_CATEGORIES = [
 
 let transactions = [];
 let notifications = [];
-let userProfile = { name: "Tanishq Pandey", loggedIn: true };
+let userProfile = { name: "Tanishq Pandey", tagline: "", loggedIn: true };
 let editingTransactionId = null;
 let pendingDeleteId = null;
 let pendingClearAll = false;
@@ -119,9 +119,19 @@ const dom = {
   profilePanel: document.getElementById("profile-panel"),
   profilePanelAvatarEl: document.getElementById("profile-panel-avatar"),
   profilePanelNameEl: document.getElementById("profile-panel-name"),
+  profilePanelTaglineEl: document.getElementById("profile-panel-tagline"),
+  editProfileBtn: document.getElementById("edit-profile-btn"),
   profileTxCountEl: document.getElementById("profile-tx-count"),
   profileBalanceEl: document.getElementById("profile-balance"),
   logoutBtn: document.getElementById("logout-btn"),
+
+  profileModal: document.getElementById("profile-modal"),
+  profileModalDialog: document.querySelector("#profile-modal .modal-dialog"),
+  profileModalCloseEls: document.querySelectorAll("[data-profile-close]"),
+  editProfileForm: document.getElementById("edit-profile-form"),
+  editProfileNameInput: document.getElementById("edit-profile-name"),
+  editProfileNameErrorEl: document.getElementById("edit-profile-name-error"),
+  editProfileTaglineInput: document.getElementById("edit-profile-tagline"),
 
   pageHeadingEl: document.getElementById("page-heading"),
   pageSubtitleEl: document.getElementById("page-subtitle"),
@@ -209,6 +219,7 @@ const dom = {
   reportMonthlyBodyEl: document.getElementById("report-monthly-body"),
 
   settingsTxCountEl: document.getElementById("settings-tx-count"),
+  settingsAccountNameEl: document.getElementById("settings-account-name"),
   clearAllDataBtn: document.getElementById("clear-all-data-btn"),
 
   toastBanner: document.getElementById("toast-banner"),
@@ -1500,18 +1511,20 @@ function loadUserProfile() {
   try {
     const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
     if (!raw) {
-      return { name: "Tanishq Pandey", loggedIn: true };
+      return { name: "Tanishq Pandey", tagline: "", loggedIn: true };
     }
     const parsed = JSON.parse(raw);
     const name =
       parsed && typeof parsed.name === "string" && parsed.name.trim()
         ? parsed.name.trim()
         : "Tanishq Pandey";
+    const tagline =
+      parsed && typeof parsed.tagline === "string" ? parsed.tagline.trim() : "";
     const loggedIn = parsed && typeof parsed.loggedIn === "boolean" ? parsed.loggedIn : true;
-    return { name, loggedIn };
+    return { name, tagline, loggedIn };
   } catch (error) {
     console.warn("Unable to load profile:", error);
-    return { name: "Tanishq Pandey", loggedIn: true };
+    return { name: "Tanishq Pandey", tagline: "", loggedIn: true };
   }
 }
 
@@ -1546,8 +1559,14 @@ function renderUserProfile() {
   if (dom.profileAvatarBtn) dom.profileAvatarBtn.textContent = initials;
   if (dom.profilePanelAvatarEl) dom.profilePanelAvatarEl.textContent = initials;
   if (dom.profilePanelNameEl) dom.profilePanelNameEl.textContent = userProfile.name;
+  if (dom.profilePanelTaglineEl) {
+    const hasTagline = Boolean(userProfile.tagline);
+    dom.profilePanelTaglineEl.textContent = userProfile.tagline;
+    dom.profilePanelTaglineEl.hidden = !hasTagline;
+  }
   if (dom.sidebarUserAvatarEl) dom.sidebarUserAvatarEl.textContent = initials;
   if (dom.sidebarUserNameEl) dom.sidebarUserNameEl.textContent = userProfile.name;
+  if (dom.settingsAccountNameEl) dom.settingsAccountNameEl.textContent = userProfile.name;
 
   if (dom.profileTxCountEl) {
     dom.profileTxCountEl.textContent = String(transactions.length);
@@ -1615,12 +1634,78 @@ function handleSignIn(event) {
     return;
   }
 
-  userProfile = { name: enteredName, loggedIn: true };
+  userProfile = { ...userProfile, name: enteredName, loggedIn: true };
   saveUserProfile(userProfile);
   syncAuthScreen();
   renderUserProfile();
   setActiveView("overview");
   showToast(`Welcome back, ${getFirstName(enteredName)}!`, "success");
+}
+
+function openEditProfileModal(triggerEl = dom.editProfileBtn) {
+  if (!dom.profileModal) {
+    return;
+  }
+
+  lastModalTriggerEl = triggerEl || dom.profileAvatarBtn;
+  setProfilePanelOpen(false);
+
+  if (dom.editProfileNameInput) {
+    dom.editProfileNameInput.value = userProfile.name;
+    dom.editProfileNameInput.setAttribute("aria-invalid", "false");
+  }
+  if (dom.editProfileNameErrorEl) {
+    dom.editProfileNameErrorEl.textContent = "";
+    dom.editProfileNameErrorEl.hidden = true;
+  }
+  if (dom.editProfileTaglineInput) {
+    dom.editProfileTaglineInput.value = userProfile.tagline || "";
+  }
+
+  dom.profileModal.hidden = false;
+  syncBodyScrollLock();
+  dom.editProfileNameInput?.focus();
+}
+
+function closeEditProfileModal({ restoreFocus = true } = {}) {
+  if (!dom.profileModal || dom.profileModal.hidden) {
+    return;
+  }
+
+  const triggerToRestore = lastModalTriggerEl;
+  dom.profileModal.hidden = true;
+  lastModalTriggerEl = null;
+  syncBodyScrollLock();
+
+  if (restoreFocus) {
+    if (triggerToRestore && triggerToRestore.isConnected && triggerToRestore.offsetParent !== null) {
+      triggerToRestore.focus();
+    } else {
+      dom.profileAvatarBtn?.focus();
+    }
+  }
+}
+
+function handleEditProfileSubmit(event) {
+  event.preventDefault();
+  const nextName = dom.editProfileNameInput?.value.trim() ?? "";
+  const nextTagline = dom.editProfileTaglineInput?.value.trim() ?? "";
+
+  if (!nextName) {
+    if (dom.editProfileNameInput) dom.editProfileNameInput.setAttribute("aria-invalid", "true");
+    if (dom.editProfileNameErrorEl) {
+      dom.editProfileNameErrorEl.textContent = "Please enter your name.";
+      dom.editProfileNameErrorEl.hidden = false;
+    }
+    dom.editProfileNameInput?.focus();
+    return;
+  }
+
+  userProfile = { ...userProfile, name: nextName, tagline: nextTagline };
+  saveUserProfile(userProfile);
+  renderUserProfile();
+  closeEditProfileModal();
+  showToast("Profile updated.", "success");
 }
 
 /* ==========================================================================
@@ -1739,6 +1824,7 @@ function syncBodyScrollLock() {
   const modalOpen =
     (dom.modal && !dom.modal.hidden) ||
     (dom.deleteModal && !dom.deleteModal.hidden) ||
+    (dom.profileModal && !dom.profileModal.hidden) ||
     Boolean(dom.sidebar?.classList.contains("is-open"));
   document.body.style.overflow = modalOpen ? "hidden" : "";
 }
@@ -2216,6 +2302,16 @@ function handleGlobalKeydown(event) {
     return;
   }
 
+  if (dom.profileModal && !dom.profileModal.hidden) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeEditProfileModal();
+    } else if (event.key === "Tab") {
+      trapFocus(event, dom.profileModalDialog);
+    }
+    return;
+  }
+
   if (dom.modal && !dom.modal.hidden) {
     if (event.key === "Escape") {
       event.preventDefault();
@@ -2437,6 +2533,24 @@ function initTransactionActions() {
     const isCurrentlyOpen = dom.profilePanel && !dom.profilePanel.hidden;
     setProfilePanelOpen(!isCurrentlyOpen);
   });
+
+  dom.editProfileBtn?.addEventListener("click", () => {
+    openEditProfileModal(dom.editProfileBtn);
+  });
+
+  dom.profileModalCloseEls.forEach((el) => {
+    el.addEventListener("click", () => closeEditProfileModal());
+  });
+
+  dom.editProfileNameInput?.addEventListener("input", () => {
+    dom.editProfileNameInput.setAttribute("aria-invalid", "false");
+    if (dom.editProfileNameErrorEl) {
+      dom.editProfileNameErrorEl.textContent = "";
+      dom.editProfileNameErrorEl.hidden = true;
+    }
+  });
+
+  dom.editProfileForm?.addEventListener("submit", handleEditProfileSubmit);
 
   dom.logoutBtn?.addEventListener("click", handleLogout);
 

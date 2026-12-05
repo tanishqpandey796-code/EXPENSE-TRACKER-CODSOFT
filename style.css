@@ -641,6 +641,32 @@ a {
 .profile-role {
   font-size: 0.78rem;
   color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.profile-role[hidden] {
+  display: none;
+}
+
+.profile-edit-link {
+  margin-top: 0.2rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.18rem 0.5rem;
+  border: 1px solid #bfdbfe;
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-primary-soft);
+  color: var(--accent-primary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.profile-edit-link:hover {
+  background-color: #dbeafe;
+  color: var(--accent-primary-hover);
 }
 
 .profile-stats {
