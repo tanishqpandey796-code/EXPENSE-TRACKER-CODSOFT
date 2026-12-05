@@ -857,6 +857,24 @@ a {
   transition: transform 0.25s ease-out;
 }
 
+.scene-3d-halo {
+  position: absolute;
+  left: 34px;
+  bottom: 8px;
+  width: 195px;
+  height: 110px;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(56, 189, 248, 0.26) 0%,
+    rgba(37, 99, 235, 0.14) 52%,
+    rgba(7, 18, 46, 0) 76%
+  );
+  transform: translateZ(-26px) rotateX(68deg);
+  filter: blur(2px);
+  animation: haloPulse3d 5s ease-in-out infinite;
+}
+
 /* 3D Floating Glass Finance Card */
 .scene-3d-card {
   position: absolute;
@@ -870,11 +888,23 @@ a {
   border: 1px solid rgba(147, 197, 253, 0.35);
   box-shadow: 0 18px 35px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(8px);
+  overflow: hidden;
   transform-style: preserve-3d;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   animation: cardFloat3d 6s ease-in-out infinite;
+}
+
+.scene-3d-card::after {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% -65%;
+  width: 48%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.18), transparent);
+  transform: rotate(22deg);
+  animation: cardSheen3d 6s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .card-3d-top {
@@ -1070,6 +1100,39 @@ a {
   }
   50% {
     transform: scaleY(1.12);
+  }
+}
+
+@keyframes haloPulse3d {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translateZ(-26px) rotateX(68deg) scale(0.95);
+  }
+  50% {
+    opacity: 1;
+    transform: translateZ(-22px) rotateX(68deg) scale(1.06);
+  }
+}
+
+@keyframes cardSheen3d {
+  0%,
+  20% {
+    left: -65%;
+  }
+  55%,
+  100% {
+    left: 145%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene-3d-card,
+  .scene-3d-card::after,
+  .scene-3d-coin,
+  .scene-3d-halo,
+  .bar-3d {
+    animation: none;
   }
 }
 

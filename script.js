@@ -1739,7 +1739,7 @@ function syncAuthScreen() {
 }
 
 /* ==========================================================================
-   Login Hero 3D Perspective Financial Canvas & Tilt
+   Login Hero 3D Volumetric Finance Canvas & Parallax Tilt
    ========================================================================== */
 
 function initAuthHero3D() {
@@ -1763,17 +1763,46 @@ function initAuthHero3D() {
   let height = 0;
   let rafId = null;
   let time = 0;
+  let targetCamX = 0;
+  let targetCamY = 0;
+  let camX = 0;
+  let camY = 0;
 
-  const symbols = ["\u20B9", "%", "\u2197", "\u20B9", "+"];
-  const particles = Array.from({ length: 18 }, (_, i) => ({
-    x: ((i * 73) % 200) - 100,
-    y: ((i * 47) % 180) - 90,
-    z: 80 + ((i * 39) % 280),
-    speedZ: 0.25 + (i % 4) * 0.12,
-    driftY: 0.12 + (i % 3) * 0.06,
-    glyph: i % 2 === 0 ? symbols[i % symbols.length] : null,
-    hue: i % 5 === 0 ? "gold" : "blue",
-    phase: i * 0.7,
+  // Ambient 3D depth glow orbs (no wireframe/grid)
+  const glowOrbs = [
+    { x: -120, y: -150, z: 220, radius: 135, color: [37, 99, 235], alpha: 0.22, speed: 0.55, phase: 0.3 },
+    { x: 130, y: 120, z: 180, radius: 150, color: [56, 189, 248], alpha: 0.16, speed: 0.45, phase: 1.9 },
+    { x: 95, y: -85, z: 260, radius: 110, color: [245, 158, 11], alpha: 0.1, speed: 0.65, phase: 3.4 },
+  ];
+
+  // Volumetric 3D tumbling coins & frosted glass tokens
+  const coins = [
+    { x: 135, y: -145, z: 140, radius: 22, kind: "gold", rotSpeed: 1.15, bobAmp: 10, phase: 0.4, tilt: 0.32 },
+    { x: -135, y: 155, z: 195, radius: 18, kind: "glass", rotSpeed: 0.9, bobAmp: 8, phase: 1.7, tilt: -0.28 },
+    { x: 165, y: -10, z: 250, radius: 15, kind: "emerald", rotSpeed: 1.35, bobAmp: 7, phase: 2.8, tilt: 0.24 },
+    { x: 20, y: -195, z: 290, radius: 13, kind: "gold", rotSpeed: 0.85, bobAmp: 6, phase: 4.1, tilt: -0.2 },
+    { x: -55, y: 190, z: 150, radius: 20, kind: "glass", rotSpeed: 1.05, bobAmp: 9, phase: 5.0, tilt: 0.36 },
+    { x: 75, y: 170, z: 310, radius: 12, kind: "emerald", rotSpeed: 1.2, bobAmp: 6, phase: 2.2, tilt: -0.3 },
+  ];
+
+  // Floating 3D extruded glass bar prisms in background depth
+  const prisms = [
+    { x: 145, y: -65, z: 230, w: 18, h: 46, depth: 9, phase: 0.2, hue: "blue" },
+    { x: 170, y: -52, z: 210, w: 18, h: 64, depth: 9, phase: 1.1, hue: "cyan" },
+    { x: 195, y: -40, z: 192, w: 18, h: 82, depth: 9, phase: 2.0, hue: "emerald" },
+    { x: -145, y: 80, z: 280, w: 16, h: 42, depth: 8, phase: 2.9, hue: "blue" },
+    { x: -122, y: 92, z: 265, w: 16, h: 56, depth: 8, phase: 3.7, hue: "cyan" },
+  ];
+
+  // Soft rising upward wealth sparkles
+  const sparkles = Array.from({ length: 16 }, (_, i) => ({
+    x: ((i * 79) % 320) - 160,
+    y: ((i * 53) % 300) - 150,
+    z: 90 + ((i * 41) % 240),
+    speedY: 0.22 + (i % 4) * 0.08,
+    size: 2 + (i % 3) * 1.2,
+    gold: i % 4 === 0,
+    phase: i * 0.85,
   }));
 
   function resizeCanvas() {
@@ -1786,98 +1815,281 @@ function initAuthHero3D() {
   }
 
   function project3D(x, y, z) {
-    const focal = 340;
-    const scale = focal / (focal + z);
+    const focal = 360;
+    const safeZ = Math.max(25, focal + z);
+    const scale = focal / safeZ;
     return {
-      px: width * 0.54 + x * scale,
-      py: height * 0.62 + y * scale,
+      px: width * 0.54 + (x - camX * 36) * scale,
+      py: height * 0.54 + (y - camY * 28) * scale,
       scale,
     };
+  }
+
+  function drawGlowOrbs() {
+    glowOrbs.forEach((orb) => {
+      const floatX = Math.sin(time * orb.speed + orb.phase) * 18;
+      const floatY = Math.cos(time * orb.speed * 0.85 + orb.phase) * 14;
+      const { px, py, scale } = project3D(orb.x + floatX, orb.y + floatY, orb.z);
+      const r = orb.radius * scale;
+      const grad = ctx.createRadialGradient(px, py, 0, px, py, r);
+      const [cr, cg, cb] = orb.color;
+      grad.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, ${orb.alpha})`);
+      grad.addColorStop(0.55, `rgba(${cr}, ${cg}, ${cb}, ${(orb.alpha * 0.35).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function drawCashflowRibbon() {
+    // Smooth volumetric 3D aurora cashflow wave (solid gradient fill, zero grid lines)
+    const steps = 28;
+    const baseY = height * 0.78;
+    const wavePoints = [];
+
+    for (let i = 0; i <= steps; i += 1) {
+      const t = i / steps;
+      const wx = t * (width + 40) - 20;
+      const wy =
+        baseY -
+        t * height * 0.36 +
+        Math.sin(t * 5.2 - time * 1.35) * 18 +
+        Math.cos(t * 3.1 + time * 0.8) * 9 -
+        camY * 14 * t;
+      wavePoints.push({ x: wx, y: wy });
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(wavePoints[0].x, wavePoints[0].y);
+    for (let i = 1; i < wavePoints.length; i += 1) {
+      const prev = wavePoints[i - 1];
+      const curr = wavePoints[i];
+      const cx = (prev.x + curr.x) * 0.5;
+      const cy = (prev.y + curr.y) * 0.5;
+      ctx.quadraticCurveTo(prev.x, prev.y, cx, cy);
+    }
+    const last = wavePoints[wavePoints.length - 1];
+    ctx.lineTo(last.x, last.y);
+    ctx.lineTo(width + 20, height + 20);
+    ctx.lineTo(-20, height + 20);
+    ctx.closePath();
+
+    const fillGrad = ctx.createLinearGradient(0, baseY - height * 0.42, width, height);
+    fillGrad.addColorStop(0, "rgba(37, 99, 235, 0.03)");
+    fillGrad.addColorStop(0.55, "rgba(56, 189, 248, 0.14)");
+    fillGrad.addColorStop(1, "rgba(14, 34, 86, 0.02)");
+    ctx.fillStyle = fillGrad;
+    ctx.fill();
+
+    // Soft glowing ribbon edge
+    ctx.beginPath();
+    ctx.moveTo(wavePoints[0].x, wavePoints[0].y);
+    for (let i = 1; i < wavePoints.length; i += 1) {
+      const prev = wavePoints[i - 1];
+      const curr = wavePoints[i];
+      ctx.quadraticCurveTo(prev.x, prev.y, (prev.x + curr.x) * 0.5, (prev.y + curr.y) * 0.5);
+    }
+    const strokeGrad = ctx.createLinearGradient(0, 0, width, 0);
+    strokeGrad.addColorStop(0, "rgba(96, 165, 250, 0.05)");
+    strokeGrad.addColorStop(0.5, "rgba(56, 189, 248, 0.34)");
+    strokeGrad.addColorStop(1, "rgba(52, 211, 153, 0.38)");
+    ctx.strokeStyle = strokeGrad;
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function draw3DPrism(prism) {
+    const pulse = 0.85 + Math.sin(time * 1.4 + prism.phase) * 0.15;
+    const h = prism.h * pulse;
+    const bob = Math.sin(time * 0.9 + prism.phase) * 7;
+    const { px, py, scale } = project3D(prism.x, prism.y + bob, prism.z);
+    const w = prism.w * scale;
+    const sh = h * scale;
+    const d = prism.depth * scale;
+    const left = px - w * 0.5;
+    const top = py - sh;
+
+    const palettes = {
+      blue: {
+        frontTop: "rgba(96, 165, 250, 0.34)",
+        frontBot: "rgba(37, 99, 235, 0.12)",
+        side: "rgba(30, 64, 175, 0.3)",
+        top: "rgba(191, 219, 254, 0.42)",
+      },
+      cyan: {
+        frontTop: "rgba(56, 189, 248, 0.36)",
+        frontBot: "rgba(14, 116, 144, 0.14)",
+        side: "rgba(3, 105, 161, 0.3)",
+        top: "rgba(186, 230, 253, 0.46)",
+      },
+      emerald: {
+        frontTop: "rgba(52, 211, 153, 0.36)",
+        frontBot: "rgba(5, 150, 105, 0.12)",
+        side: "rgba(6, 95, 70, 0.28)",
+        top: "rgba(167, 243, 208, 0.45)",
+      },
+    };
+    const pal = palettes[prism.hue] || palettes.blue;
+
+    ctx.save();
+    // Front extruded face
+    const frontGrad = ctx.createLinearGradient(left, top, left, top + sh);
+    frontGrad.addColorStop(0, pal.frontTop);
+    frontGrad.addColorStop(1, pal.frontBot);
+    ctx.fillStyle = frontGrad;
+    ctx.fillRect(left, top, w, sh);
+
+    // Right 3D extruded depth face
+    ctx.fillStyle = pal.side;
+    ctx.beginPath();
+    ctx.moveTo(left + w, top);
+    ctx.lineTo(left + w + d, top - d * 0.55);
+    ctx.lineTo(left + w + d, top + sh - d * 0.55);
+    ctx.lineTo(left + w, top + sh);
+    ctx.closePath();
+    ctx.fill();
+
+    // Top 3D cap face
+    ctx.fillStyle = pal.top;
+    ctx.beginPath();
+    ctx.moveTo(left, top);
+    ctx.lineTo(left + d, top - d * 0.55);
+    ctx.lineTo(left + w + d, top - d * 0.55);
+    ctx.lineTo(left + w, top);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function draw3DCoin(coin) {
+    const bob = Math.sin(time * 1.15 + coin.phase) * coin.bobAmp;
+    const { px, py, scale } = project3D(coin.x, coin.y + bob, coin.z);
+    const angle = time * coin.rotSpeed + coin.phase;
+    const cosA = Math.cos(angle);
+    const rx = Math.max(2.2, Math.abs(cosA) * coin.radius * scale);
+    const ry = coin.radius * scale;
+    const depthOffset = (cosA >= 0 ? -1 : 1) * (1 - Math.abs(cosA)) * 6 * scale;
+    const alphaBoost = Math.min(0.9, Math.max(0.35, 1.05 - coin.z / 390));
+
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.rotate(coin.tilt);
+    ctx.globalAlpha = alphaBoost;
+
+    // 3D Coin rim/edge
+    ctx.fillStyle =
+      coin.kind === "gold"
+        ? "rgba(180, 83, 9, 0.85)"
+        : coin.kind === "emerald"
+        ? "rgba(6, 95, 70, 0.72)"
+        : "rgba(29, 78, 216, 0.62)";
+    ctx.beginPath();
+    ctx.ellipse(depthOffset, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 3D Coin front face
+    const faceGrad = ctx.createRadialGradient(-rx * 0.3, -ry * 0.3, ry * 0.1, 0, 0, ry);
+    if (coin.kind === "gold") {
+      faceGrad.addColorStop(0, "rgba(254, 240, 138, 0.92)");
+      faceGrad.addColorStop(0.7, "rgba(245, 158, 11, 0.86)");
+      faceGrad.addColorStop(1, "rgba(217, 119, 6, 0.82)");
+    } else if (coin.kind === "emerald") {
+      faceGrad.addColorStop(0, "rgba(167, 243, 208, 0.72)");
+      faceGrad.addColorStop(0.7, "rgba(16, 185, 129, 0.56)");
+      faceGrad.addColorStop(1, "rgba(5, 150, 105, 0.5)");
+    } else {
+      faceGrad.addColorStop(0, "rgba(191, 219, 254, 0.52)");
+      faceGrad.addColorStop(0.7, "rgba(59, 130, 246, 0.36)");
+      faceGrad.addColorStop(1, "rgba(30, 64, 175, 0.34)");
+    }
+
+    ctx.fillStyle = faceGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.lineWidth = Math.max(1, 1.5 * scale);
+    ctx.strokeStyle =
+      coin.kind === "gold"
+        ? "rgba(253, 224, 71, 0.8)"
+        : coin.kind === "emerald"
+        ? "rgba(110, 231, 183, 0.55)"
+        : "rgba(147, 197, 253, 0.45)";
+    ctx.stroke();
+
+    // Engraved Rupee glyph when coin is turned toward camera
+    if (Math.abs(cosA) > 0.32) {
+      ctx.save();
+      ctx.scale(Math.abs(cosA), 1);
+      ctx.font = `700 ${Math.max(9, Math.round(ry * 1.05))}px Inter, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle =
+        coin.kind === "gold"
+          ? "rgba(146, 64, 14, 0.9)"
+          : "rgba(239, 246, 255, 0.82)";
+      ctx.fillText("\u20B9", 0, 1);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawSparkles() {
+    sparkles.forEach((sp) => {
+      const { px, py, scale } = project3D(
+        sp.x + Math.sin(time + sp.phase) * 8,
+        sp.y,
+        sp.z
+      );
+      const twinkle = 0.35 + 0.65 * Math.abs(Math.sin(time * 1.8 + sp.phase));
+      const alpha = Math.min(0.45, Math.max(0.08, (1 - sp.z / 360) * 0.48 * twinkle));
+      const r = Math.max(1.2, sp.size * scale);
+
+      ctx.fillStyle = sp.gold
+        ? `rgba(251, 191, 36, ${alpha.toFixed(3)})`
+        : `rgba(147, 197, 253, ${alpha.toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
   }
 
   function renderFrame() {
     ctx.clearRect(0, 0, width, height);
 
-    // 1. 3D Perspective Financial Wave Grid
-    const cols = 9;
-    const rows = 7;
-    const projectedGrid = [];
+    camX += (targetCamX - camX) * 0.08;
+    camY += (targetCamY - camY) * 0.08;
 
-    for (let r = 0; r < rows; r += 1) {
-      const rowPts = [];
-      for (let c = 0; c < cols; c += 1) {
-        const gx = (c - (cols - 1) / 2) * 56;
-        const gz = 40 + r * 52;
-        const wave = Math.sin(c * 0.65 + time * 1.4) * 14 + Math.cos(r * 0.7 + time) * 10;
-        const gy = 95 + wave - r * 14;
-        rowPts.push(project3D(gx, gy, gz));
-      }
-      projectedGrid.push(rowPts);
-    }
+    drawGlowOrbs();
+    drawCashflowRibbon();
+    drawSparkles();
 
-    ctx.lineWidth = 1;
-    for (let r = 0; r < rows; r += 1) {
-      for (let c = 0; c < cols; c += 1) {
-        const p = projectedGrid[r][c];
-        const alpha = Math.max(0.04, 0.24 - r * 0.025);
-        ctx.strokeStyle = `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
+    // Depth-sort 3D prisms & tumbling coins back-to-front (Painter's algorithm)
+    const solids = [
+      ...prisms.map((item) => ({ type: "prism", item, z: item.z })),
+      ...coins.map((item) => ({ type: "coin", item, z: item.z })),
+    ].sort((a, b) => b.z - a.z);
 
-        if (c + 1 < cols) {
-          const right = projectedGrid[r][c + 1];
-          ctx.beginPath();
-          ctx.moveTo(p.px, p.py);
-          ctx.lineTo(right.px, right.py);
-          ctx.stroke();
-        }
-        if (r + 1 < rows) {
-          const back = projectedGrid[r + 1][c];
-          ctx.beginPath();
-          ctx.moveTo(p.px, p.py);
-          ctx.lineTo(back.px, back.py);
-          ctx.stroke();
-        }
-
-        ctx.fillStyle = `rgba(147, 197, 253, ${(alpha * 1.6).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(p.px, p.py, Math.max(1.1, p.scale * 2.1), 0, Math.PI * 2);
-        ctx.fill();
-      }
-    }
-
-    // 2. Floating 3D Finance Symbols & Depth Nodes
-    particles.forEach((pt) => {
-      const z = pt.z;
-      const yOffset = Math.sin(time + pt.phase) * 10;
-      const { px, py, scale } = project3D(pt.x * 2.1, pt.y * 1.9 + yOffset, z);
-      const alpha = Math.min(0.45, Math.max(0.08, (1 - z / 380) * 0.5));
-
-      if (pt.glyph) {
-        ctx.font = `700 ${Math.max(10, Math.round(18 * scale))}px Inter, sans-serif`;
-        ctx.fillStyle =
-          pt.hue === "gold"
-            ? `rgba(251, 191, 36, ${alpha.toFixed(3)})`
-            : `rgba(147, 197, 253, ${alpha.toFixed(3)})`;
-        ctx.fillText(pt.glyph, px, py);
+    solids.forEach((entry) => {
+      if (entry.type === "prism") {
+        draw3DPrism(entry.item);
       } else {
-        ctx.fillStyle =
-          pt.hue === "gold"
-            ? `rgba(251, 191, 36, ${(alpha * 0.85).toFixed(3)})`
-            : `rgba(56, 189, 248, ${(alpha * 0.85).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(px, py, Math.max(1.5, 4 * scale), 0, Math.PI * 2);
-        ctx.fill();
+        draw3DCoin(entry.item);
       }
     });
   }
 
   function tick() {
     time += 0.016;
-    particles.forEach((pt) => {
-      pt.z -= pt.speedZ;
-      pt.y -= pt.driftY * 0.25;
-      if (pt.z < 30) {
-        pt.z = 350;
-        pt.y = ((pt.phase * 47) % 160) - 80;
+    sparkles.forEach((sp) => {
+      sp.y -= sp.speedY;
+      if (sp.y < -180) {
+        sp.y = 175;
       }
     });
     renderFrame();
@@ -1920,11 +2132,15 @@ function initAuthHero3D() {
     }
     const nx = (event.clientX - rect.left) / rect.width - 0.5;
     const ny = (event.clientY - rect.top) / rect.height - 0.5;
+    targetCamX = nx;
+    targetCamY = ny;
     hero.style.setProperty("--tilt-x", `${(-12 + nx * 16).toFixed(1)}deg`);
     hero.style.setProperty("--tilt-y", `${(8 - ny * 14).toFixed(1)}deg`);
   });
 
   hero.addEventListener("mouseleave", () => {
+    targetCamX = 0;
+    targetCamY = 0;
     hero.style.setProperty("--tilt-x", "-12deg");
     hero.style.setProperty("--tilt-y", "8deg");
   });
