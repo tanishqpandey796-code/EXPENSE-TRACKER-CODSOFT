@@ -751,7 +751,7 @@ a {
 
 .auth-hero-top {
   position: relative;
-  z-index: 1;
+  z-index: 2;
 }
 
 .auth-hero-brand {
@@ -826,12 +826,251 @@ a {
   flex-shrink: 0;
 }
 
-.auth-illustration {
-  position: relative;
+/* Live 3D Canvas & CSS 3D Finance Stage */
+.auth-hero-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+.auth-3d-stage {
+  position: absolute;
+  inset: 0;
   z-index: 1;
+  pointer-events: none;
+  perspective: 950px;
+  overflow: hidden;
+}
+
+.scene-3d-rig {
+  position: absolute;
+  right: 1.35rem;
+  bottom: 1.15rem;
+  width: 245px;
+  height: 165px;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt-y, 8deg)) rotateY(var(--tilt-x, -12deg));
+  transition: transform 0.25s ease-out;
+}
+
+/* 3D Floating Glass Finance Card */
+.scene-3d-card {
+  position: absolute;
+  left: 10px;
+  bottom: 24px;
+  width: 158px;
+  height: 102px;
+  padding: 0.72rem 0.85rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.36), rgba(15, 23, 42, 0.72));
+  border: 1px solid rgba(147, 197, 253, 0.35);
+  box-shadow: 0 18px 35px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+  transform-style: preserve-3d;
   display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  animation: cardFloat3d 6s ease-in-out infinite;
+}
+
+.card-3d-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.card-3d-chip {
+  width: 22px;
+  height: 16px;
+  border-radius: 4px;
+  background: linear-gradient(135deg, #fde68a, #f59e0b);
+  opacity: 0.92;
+}
+
+.card-3d-tag {
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: rgba(191, 219, 254, 0.85);
+}
+
+.card-3d-chart {
+  width: 100%;
+  height: 40px;
+}
+
+.card-3d-bars-mini {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.card-3d-bars-mini span {
+  height: 4px;
+  border-radius: 99px;
+  background: rgba(147, 197, 253, 0.35);
+}
+
+.card-3d-bars-mini span:nth-child(1) {
+  width: 34%;
+}
+
+.card-3d-bars-mini span:nth-child(2) {
+  width: 22%;
+}
+
+.card-3d-bars-mini span:nth-child(3) {
+  width: 16%;
+}
+
+/* 3D Spinning Gold Rupee Coin */
+.scene-3d-coin {
+  position: absolute;
+  right: 14px;
+  bottom: 22px;
+  width: 58px;
+  height: 58px;
+  transform-style: preserve-3d;
+  animation: coinSpin3d 7s linear infinite;
+}
+
+.coin-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
   justify-content: center;
-  margin-top: auto;
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: #92400e;
+  backface-visibility: visible;
+}
+
+.coin-front {
+  background: radial-gradient(circle at 30% 30%, #fef08a, #f59e0b);
+  border: 2.5px solid #fde047;
+  box-shadow: 0 0 18px rgba(251, 191, 36, 0.38);
+  transform: translateZ(4px);
+}
+
+.coin-mid-1 {
+  background: #d97706;
+  transform: translateZ(1.5px);
+}
+
+.coin-mid-2 {
+  background: #b45309;
+  transform: translateZ(-1.5px);
+}
+
+.coin-back {
+  background: radial-gradient(circle at 30% 30%, #fde047, #d97706);
+  border: 2.5px solid #fcd34d;
+  transform: rotateY(180deg) translateZ(4px);
+}
+
+/* 3D Extruded Bar Chart Pillars */
+.scene-3d-bars {
+  position: absolute;
+  right: 24px;
+  top: 6px;
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  transform-style: preserve-3d;
+  transform: translateZ(-40px) rotateX(12deg) rotateY(-20deg);
+}
+
+.bar-3d {
+  position: relative;
+  width: 14px;
+  transform-style: preserve-3d;
+  transform-origin: bottom center;
+}
+
+.bar-3d-1 {
+  height: 30px;
+  animation: barPulse3d 3.4s ease-in-out infinite 0s;
+}
+
+.bar-3d-2 {
+  height: 44px;
+  animation: barPulse3d 3.4s ease-in-out infinite 0.5s;
+}
+
+.bar-3d-3 {
+  height: 58px;
+  animation: barPulse3d 3.4s ease-in-out infinite 1s;
+}
+
+.bar-3d-4 {
+  height: 74px;
+  animation: barPulse3d 3.4s ease-in-out infinite 1.5s;
+}
+
+.bar-face {
+  position: absolute;
+}
+
+.bar-front {
+  inset: 0;
+  background: linear-gradient(180deg, rgba(56, 189, 248, 0.85), rgba(37, 99, 235, 0.55));
+  border-radius: 3px 3px 0 0;
+  transform: translateZ(7px);
+}
+
+.bar-side {
+  top: 0;
+  bottom: 0;
+  right: -7px;
+  width: 14px;
+  background: rgba(29, 78, 216, 0.65);
+  transform: rotateY(90deg);
+}
+
+.bar-top {
+  top: -7px;
+  left: 0;
+  right: 0;
+  height: 14px;
+  background: rgba(147, 197, 253, 0.9);
+  transform: rotateX(90deg);
+}
+
+@keyframes cardFloat3d {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 26px) rotateX(8deg) rotateY(-14deg) rotateZ(-4deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 38px) rotateX(14deg) rotateY(-6deg) rotateZ(-1deg);
+  }
+}
+
+@keyframes coinSpin3d {
+  0% {
+    transform: translate3d(0, 0, 46px) rotateY(0deg) rotateX(10deg);
+  }
+  50% {
+    transform: translate3d(0, -8px, 52px) rotateY(180deg) rotateX(-6deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 46px) rotateY(360deg) rotateX(10deg);
+  }
+}
+
+@keyframes barPulse3d {
+  0%,
+  100% {
+    transform: scaleY(0.86);
+  }
+  50% {
+    transform: scaleY(1.12);
+  }
 }
 
 /* Right Form Panel */
@@ -2643,7 +2882,7 @@ a {
     padding: 1.75rem 1.5rem;
   }
 
-  .auth-illustration {
+  .auth-3d-stage {
     display: none;
   }
 

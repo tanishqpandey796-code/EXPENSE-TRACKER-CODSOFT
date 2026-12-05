@@ -657,8 +657,65 @@
   <!-- Page 1: Split-Screen Login / Sign Up -->
   <main class="auth-screen" id="logged-out-screen">
     <div class="auth-split-card">
-      <!-- Left Dark Navy Hero -->
-      <section class="auth-hero" aria-label="SpendWise overview">
+      <!-- Left Dark Navy Hero with Live 3D Finance Background -->
+      <section class="auth-hero" id="auth-hero" aria-label="SpendWise overview">
+        <canvas class="auth-hero-canvas" id="auth-hero-canvas" aria-hidden="true"></canvas>
+
+        <!-- 3D CSS Perspective Finance Stage -->
+        <div class="auth-3d-stage" id="auth-3d-stage" aria-hidden="true">
+          <div class="scene-3d-rig">
+            <!-- 3D Extruded Bar Pillars -->
+            <div class="scene-3d-bars">
+              <div class="bar-3d bar-3d-1">
+                <span class="bar-face bar-front"></span>
+                <span class="bar-face bar-side"></span>
+                <span class="bar-face bar-top"></span>
+              </div>
+              <div class="bar-3d bar-3d-2">
+                <span class="bar-face bar-front"></span>
+                <span class="bar-face bar-side"></span>
+                <span class="bar-face bar-top"></span>
+              </div>
+              <div class="bar-3d bar-3d-3">
+                <span class="bar-face bar-front"></span>
+                <span class="bar-face bar-side"></span>
+                <span class="bar-face bar-top"></span>
+              </div>
+              <div class="bar-3d bar-3d-4">
+                <span class="bar-face bar-front"></span>
+                <span class="bar-face bar-side"></span>
+                <span class="bar-face bar-top"></span>
+              </div>
+            </div>
+
+            <!-- 3D Floating Glass Finance Card -->
+            <div class="scene-3d-card">
+              <div class="card-3d-top">
+                <span class="card-3d-chip"></span>
+                <span class="card-3d-tag">SPENDWISE</span>
+              </div>
+              <svg class="card-3d-chart" viewBox="0 0 140 48" fill="none">
+                <path d="M4 42 L34 28 L60 33 L94 14 L132 6" stroke="#60a5fa" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M124 5 L133 6 L130 15" stroke="#60a5fa" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="34" cy="28" r="3" fill="#93c5fd"/>
+                <circle cx="60" cy="33" r="3" fill="#93c5fd"/>
+                <circle cx="94" cy="14" r="3" fill="#38bdf8"/>
+              </svg>
+              <div class="card-3d-bars-mini">
+                <span></span><span></span><span></span>
+              </div>
+            </div>
+
+            <!-- 3D Spinning Gold Rupee Coin -->
+            <div class="scene-3d-coin">
+              <span class="coin-face coin-front">&#8377;</span>
+              <span class="coin-face coin-mid-1"></span>
+              <span class="coin-face coin-mid-2"></span>
+              <span class="coin-face coin-back">&#8377;</span>
+            </div>
+          </div>
+        </div>
+
         <div class="auth-hero-top">
           <div class="auth-hero-brand">
             <span class="auth-logo-mark" aria-hidden="true">
@@ -712,49 +769,6 @@
               <span>Manage Your Money Securely</span>
             </li>
           </ul>
-        </div>
-
-        <div class="auth-illustration" aria-hidden="true">
-          <svg width="260" height="140" viewBox="0 0 260 140" fill="none">
-            <!-- Growth Card -->
-            <g transform="rotate(-7 95 78)">
-              <rect x="28" y="34" width="134" height="84" rx="12" fill="url(#chartCardGrad)" stroke="rgba(147,197,253,0.28)" stroke-width="1.2"/>
-              <rect x="42" y="47" width="38" height="6" rx="3" fill="rgba(147,197,253,0.35)"/>
-              <rect x="42" y="58" width="24" height="5" rx="2.5" fill="rgba(147,197,253,0.22)"/>
-              <path d="M40 100 L66 84 L90 91 L118 66 L146 52" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M138 50 L147 51 L145 60" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-              <circle cx="66" cy="84" r="3.5" fill="#93c5fd"/>
-              <circle cx="90" cy="91" r="3.5" fill="#93c5fd"/>
-              <circle cx="118" cy="66" r="3.5" fill="#93c5fd"/>
-            </g>
-            <!-- Coin Stack -->
-            <ellipse cx="144" cy="116" rx="16" ry="5" fill="#d97706"/>
-            <rect x="128" y="106" width="32" height="10" fill="#f59e0b"/>
-            <ellipse cx="144" cy="106" rx="16" ry="5" fill="#fbbf24"/>
-            <rect x="128" y="96" width="32" height="10" fill="#f59e0b"/>
-            <ellipse cx="144" cy="96" rx="16" ry="5" fill="#fcd34d"/>
-            <!-- Rupee Coin -->
-            <circle cx="174" cy="88" r="26" fill="url(#rupeeCoinGrad)" stroke="#fef08a" stroke-width="2"/>
-            <circle cx="174" cy="88" r="20" fill="none" stroke="rgba(180,83,9,0.25)" stroke-width="1.5"/>
-            <path d="M167 79h14M167 85h14M168 91l9 9M167 91h4.5c4 0 5.5-2.2 5.5-6" stroke="#b45309" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <!-- Plant Pot & Leaves -->
-            <path d="M206 96h24l-3 22h-18l-3-22Z" fill="#2563eb"/>
-            <rect x="203" y="92" width="30" height="5" rx="2.5" fill="#3b82f6"/>
-            <path d="M218 92V62" stroke="#10b981" stroke-width="2.4" stroke-linecap="round"/>
-            <path d="M218 82c-10 0-16-6-16-14 8 0 16 6 16 14Z" fill="#10b981"/>
-            <path d="M218 76c10 0 17-7 17-15-9 0-17 7-17 15Z" fill="#34d399"/>
-            <path d="M218 65c-7-4-10-11-6-18 6 4 10 11 6 18Z" fill="#059669"/>
-            <defs>
-              <linearGradient id="chartCardGrad" x1="28" y1="34" x2="162" y2="118" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#1e3a8a"/>
-                <stop offset="1" stop-color="#0f2557"/>
-              </linearGradient>
-              <linearGradient id="rupeeCoinGrad" x1="154" y1="66" x2="196" y2="110" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#fde047"/>
-                <stop offset="1" stop-color="#f59e0b"/>
-              </linearGradient>
-            </defs>
-          </svg>
         </div>
       </section>
 

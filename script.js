@@ -110,6 +110,8 @@ const dom = {
 
   appShell: document.getElementById("app-shell"),
   loggedOutScreen: document.getElementById("logged-out-screen"),
+  authHero: document.getElementById("auth-hero"),
+  authHeroCanvas: document.getElementById("auth-hero-canvas"),
   authThemeToggleBtn: document.getElementById("auth-theme-toggle"),
   authThemeLabelEl: document.getElementById("auth-theme-label"),
   authHeadingEl: document.getElementById("auth-heading"),
@@ -1720,10 +1722,214 @@ function renderUserProfile() {
   }
 }
 
+let authHero3dController = null;
+
 function syncAuthScreen() {
   const isLoggedIn = Boolean(userProfile.loggedIn);
   if (dom.appShell) dom.appShell.hidden = !isLoggedIn;
   if (dom.loggedOutScreen) dom.loggedOutScreen.hidden = isLoggedIn;
+
+  if (authHero3dController) {
+    if (isLoggedIn) {
+      authHero3dController.stop();
+    } else {
+      authHero3dController.start();
+    }
+  }
+}
+
+/* ==========================================================================
+   Login Hero 3D Perspective Financial Canvas & Tilt
+   ========================================================================== */
+
+function initAuthHero3D() {
+  const canvas = dom.authHeroCanvas;
+  const hero = dom.authHero;
+  if (!canvas || !hero || typeof canvas.getContext !== "function") {
+    return null;
+  }
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    return null;
+  }
+
+  const reducedMotionQuery =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : { matches: false };
+
+  let width = 0;
+  let height = 0;
+  let rafId = null;
+  let time = 0;
+
+  const symbols = ["\u20B9", "%", "\u2197", "\u20B9", "+"];
+  const particles = Array.from({ length: 18 }, (_, i) => ({
+    x: ((i * 73) % 200) - 100,
+    y: ((i * 47) % 180) - 90,
+    z: 80 + ((i * 39) % 280),
+    speedZ: 0.25 + (i % 4) * 0.12,
+    driftY: 0.12 + (i % 3) * 0.06,
+    glyph: i % 2 === 0 ? symbols[i % symbols.length] : null,
+    hue: i % 5 === 0 ? "gold" : "blue",
+    phase: i * 0.7,
+  }));
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = hero.clientWidth || 440;
+    height = hero.clientHeight || 620;
+    canvas.width = Math.max(1, Math.floor(width * dpr));
+    canvas.height = Math.max(1, Math.floor(height * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  function project3D(x, y, z) {
+    const focal = 340;
+    const scale = focal / (focal + z);
+    return {
+      px: width * 0.54 + x * scale,
+      py: height * 0.62 + y * scale,
+      scale,
+    };
+  }
+
+  function renderFrame() {
+    ctx.clearRect(0, 0, width, height);
+
+    // 1. 3D Perspective Financial Wave Grid
+    const cols = 9;
+    const rows = 7;
+    const projectedGrid = [];
+
+    for (let r = 0; r < rows; r += 1) {
+      const rowPts = [];
+      for (let c = 0; c < cols; c += 1) {
+        const gx = (c - (cols - 1) / 2) * 56;
+        const gz = 40 + r * 52;
+        const wave = Math.sin(c * 0.65 + time * 1.4) * 14 + Math.cos(r * 0.7 + time) * 10;
+        const gy = 95 + wave - r * 14;
+        rowPts.push(project3D(gx, gy, gz));
+      }
+      projectedGrid.push(rowPts);
+    }
+
+    ctx.lineWidth = 1;
+    for (let r = 0; r < rows; r += 1) {
+      for (let c = 0; c < cols; c += 1) {
+        const p = projectedGrid[r][c];
+        const alpha = Math.max(0.04, 0.24 - r * 0.025);
+        ctx.strokeStyle = `rgba(96, 165, 250, ${alpha.toFixed(3)})`;
+
+        if (c + 1 < cols) {
+          const right = projectedGrid[r][c + 1];
+          ctx.beginPath();
+          ctx.moveTo(p.px, p.py);
+          ctx.lineTo(right.px, right.py);
+          ctx.stroke();
+        }
+        if (r + 1 < rows) {
+          const back = projectedGrid[r + 1][c];
+          ctx.beginPath();
+          ctx.moveTo(p.px, p.py);
+          ctx.lineTo(back.px, back.py);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = `rgba(147, 197, 253, ${(alpha * 1.6).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.px, p.py, Math.max(1.1, p.scale * 2.1), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // 2. Floating 3D Finance Symbols & Depth Nodes
+    particles.forEach((pt) => {
+      const z = pt.z;
+      const yOffset = Math.sin(time + pt.phase) * 10;
+      const { px, py, scale } = project3D(pt.x * 2.1, pt.y * 1.9 + yOffset, z);
+      const alpha = Math.min(0.45, Math.max(0.08, (1 - z / 380) * 0.5));
+
+      if (pt.glyph) {
+        ctx.font = `700 ${Math.max(10, Math.round(18 * scale))}px Inter, sans-serif`;
+        ctx.fillStyle =
+          pt.hue === "gold"
+            ? `rgba(251, 191, 36, ${alpha.toFixed(3)})`
+            : `rgba(147, 197, 253, ${alpha.toFixed(3)})`;
+        ctx.fillText(pt.glyph, px, py);
+      } else {
+        ctx.fillStyle =
+          pt.hue === "gold"
+            ? `rgba(251, 191, 36, ${(alpha * 0.85).toFixed(3)})`
+            : `rgba(56, 189, 248, ${(alpha * 0.85).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, Math.max(1.5, 4 * scale), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    });
+  }
+
+  function tick() {
+    time += 0.016;
+    particles.forEach((pt) => {
+      pt.z -= pt.speedZ;
+      pt.y -= pt.driftY * 0.25;
+      if (pt.z < 30) {
+        pt.z = 350;
+        pt.y = ((pt.phase * 47) % 160) - 80;
+      }
+    });
+    renderFrame();
+    rafId = window.requestAnimationFrame(tick);
+  }
+
+  function start() {
+    if (rafId !== null) {
+      return;
+    }
+    resizeCanvas();
+    if (reducedMotionQuery.matches) {
+      renderFrame();
+      return;
+    }
+    rafId = window.requestAnimationFrame(tick);
+  }
+
+  function stop() {
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  }
+
+  window.addEventListener("resize", () => {
+    if (!dom.loggedOutScreen?.hidden) {
+      resizeCanvas();
+      renderFrame();
+    }
+  });
+
+  hero.addEventListener("mousemove", (event) => {
+    if (reducedMotionQuery.matches) {
+      return;
+    }
+    const rect = hero.getBoundingClientRect();
+    if (!rect.width || !rect.height) {
+      return;
+    }
+    const nx = (event.clientX - rect.left) / rect.width - 0.5;
+    const ny = (event.clientY - rect.top) / rect.height - 0.5;
+    hero.style.setProperty("--tilt-x", `${(-12 + nx * 16).toFixed(1)}deg`);
+    hero.style.setProperty("--tilt-y", `${(8 - ny * 14).toFixed(1)}deg`);
+  });
+
+  hero.addEventListener("mouseleave", () => {
+    hero.style.setProperty("--tilt-x", "-12deg");
+    hero.style.setProperty("--tilt-y", "8deg");
+  });
+
+  return { start, stop };
 }
 
 function setProfilePanelOpen(isOpen, { restoreFocus = false } = {}) {
@@ -2836,6 +3042,7 @@ function init() {
   initFiltersAndSearch();
   initTransactionModal();
   initTransactionActions();
+  authHero3dController = initAuthHero3D();
   refreshDashboard();
   renderNotifications();
   setAuthMode("signin");
