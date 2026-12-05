@@ -16,6 +16,7 @@
 
 const STORAGE_KEY = "spendwise_transactions_v1";
 const NOTIFICATIONS_STORAGE_KEY = "spendwise_notifications_v1";
+const PROFILE_STORAGE_KEY = "spendwise_profile_v1";
 
 const CATEGORIES_BY_TYPE = {
   expense: [
@@ -50,6 +51,7 @@ const DEFAULT_LEGEND_CATEGORIES = [
 
 let transactions = [];
 let notifications = [];
+let userProfile = { name: "Tanishq Pandey", loggedIn: true };
 let editingTransactionId = null;
 let pendingDeleteId = null;
 let pendingClearAll = false;
@@ -94,6 +96,14 @@ const dom = {
   sidebarBackdrop: document.querySelector("[data-sidebar-backdrop]"),
   navLinks: document.querySelectorAll(".nav-link"),
   sidebarPeriodLabelEl: document.getElementById("sidebar-period-label"),
+  sidebarUserAvatarEl: document.getElementById("sidebar-user-avatar"),
+  sidebarUserNameEl: document.getElementById("sidebar-user-name"),
+
+  appShell: document.getElementById("app-shell"),
+  loggedOutScreen: document.getElementById("logged-out-screen"),
+  signinForm: document.getElementById("signin-form"),
+  signinNameInput: document.getElementById("signin-name-input"),
+  signinNameErrorEl: document.getElementById("signin-name-error"),
 
   globalSearchInput: document.getElementById("global-search"),
   notifWrapper: document.getElementById("notif-wrapper"),
@@ -103,7 +113,15 @@ const dom = {
   notificationsEmptyEl: document.getElementById("notifications-empty"),
   notificationsListEl: document.getElementById("notifications-list"),
   clearNotificationsBtn: document.getElementById("clear-notifications-btn"),
+
+  profileWrapper: document.getElementById("profile-wrapper"),
   profileAvatarBtn: document.getElementById("profile-avatar-btn"),
+  profilePanel: document.getElementById("profile-panel"),
+  profilePanelAvatarEl: document.getElementById("profile-panel-avatar"),
+  profilePanelNameEl: document.getElementById("profile-panel-name"),
+  profileTxCountEl: document.getElementById("profile-tx-count"),
+  profileBalanceEl: document.getElementById("profile-balance"),
+  logoutBtn: document.getElementById("logout-btn"),
 
   pageHeadingEl: document.getElementById("page-heading"),
   pageSubtitleEl: document.getElementById("page-subtitle"),
@@ -543,7 +561,12 @@ function setActiveView(viewName) {
   if (dom.settingsView) dom.settingsView.hidden = validView !== "settings";
 
   const headerConfig = VIEW_HEADERS[validView];
-  if (dom.pageHeadingEl) dom.pageHeadingEl.textContent = headerConfig.title;
+  if (dom.pageHeadingEl) {
+    dom.pageHeadingEl.textContent =
+      validView === "overview"
+        ? `Welcome back, ${getFirstName(userProfile.name)}! \uD83D\uDC4B`
+        : headerConfig.title;
+  }
   if (dom.pageSubtitleEl) dom.pageSubtitleEl.textContent = headerConfig.subtitle;
   if (dom.headerAddBtn) dom.headerAddBtn.hidden = !headerConfig.showHeaderAdd;
 
@@ -1449,6 +1472,7 @@ function setNotificationsPanelOpen(isOpen, { restoreFocus = false } = {}) {
   dom.notificationsBtn.setAttribute("aria-expanded", String(isOpen));
 
   if (isOpen) {
+    setProfilePanelOpen(false);
     renderNotifications({ highlightUnread: true });
     if (notifications.some((n) => n.unread)) {
       notifications = notifications.map((n) => ({ ...n, unread: false }));
@@ -1469,6 +1493,137 @@ function clearAllNotifications() {
 }
 
 /* ==========================================================================
+   User Profile & Session (Logout / Sign In)
+   ========================================================================== */
+
+function loadUserProfile() {
+  try {
+    const raw = window.localStorage.getItem(PROFILE_STORAGE_KEY);
+    if (!raw) {
+      return { name: "Tanishq Pandey", loggedIn: true };
+    }
+    const parsed = JSON.parse(raw);
+    const name =
+      parsed && typeof parsed.name === "string" && parsed.name.trim()
+        ? parsed.name.trim()
+        : "Tanishq Pandey";
+    const loggedIn = parsed && typeof parsed.loggedIn === "boolean" ? parsed.loggedIn : true;
+    return { name, loggedIn };
+  } catch (error) {
+    console.warn("Unable to load profile:", error);
+    return { name: "Tanishq Pandey", loggedIn: true };
+  }
+}
+
+function saveUserProfile(profile) {
+  try {
+    window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(profile));
+  } catch (error) {
+    console.warn("Unable to save profile:", error);
+  }
+}
+
+function getInitials(fullName) {
+  const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) {
+    return "U";
+  }
+  if (parts.length === 1) {
+    return parts[0].slice(0, 2).toUpperCase();
+  }
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function getFirstName(fullName) {
+  const parts = String(fullName || "").trim().split(/\s+/).filter(Boolean);
+  return parts[0] || "User";
+}
+
+function renderUserProfile() {
+  const initials = getInitials(userProfile.name);
+  const summary = calculateSummary(transactions);
+
+  if (dom.profileAvatarBtn) dom.profileAvatarBtn.textContent = initials;
+  if (dom.profilePanelAvatarEl) dom.profilePanelAvatarEl.textContent = initials;
+  if (dom.profilePanelNameEl) dom.profilePanelNameEl.textContent = userProfile.name;
+  if (dom.sidebarUserAvatarEl) dom.sidebarUserAvatarEl.textContent = initials;
+  if (dom.sidebarUserNameEl) dom.sidebarUserNameEl.textContent = userProfile.name;
+
+  if (dom.profileTxCountEl) {
+    dom.profileTxCountEl.textContent = String(transactions.length);
+  }
+  if (dom.profileBalanceEl) {
+    dom.profileBalanceEl.textContent = formatInr(summary.balance);
+  }
+  if (activeView === "overview" && dom.pageHeadingEl) {
+    dom.pageHeadingEl.textContent = `Welcome back, ${getFirstName(userProfile.name)}! \uD83D\uDC4B`;
+  }
+}
+
+function syncAuthScreen() {
+  const isLoggedIn = Boolean(userProfile.loggedIn);
+  if (dom.appShell) dom.appShell.hidden = !isLoggedIn;
+  if (dom.loggedOutScreen) dom.loggedOutScreen.hidden = isLoggedIn;
+}
+
+function setProfilePanelOpen(isOpen, { restoreFocus = false } = {}) {
+  if (!dom.profilePanel || !dom.profileAvatarBtn) {
+    return;
+  }
+
+  dom.profilePanel.hidden = !isOpen;
+  dom.profileAvatarBtn.setAttribute("aria-expanded", String(isOpen));
+
+  if (isOpen) {
+    setNotificationsPanelOpen(false);
+    renderUserProfile();
+  } else if (restoreFocus) {
+    dom.profileAvatarBtn.focus();
+  }
+}
+
+function handleLogout() {
+  setProfilePanelOpen(false);
+  setSidebarOpen(false);
+  userProfile = { ...userProfile, loggedIn: false };
+  saveUserProfile(userProfile);
+  syncAuthScreen();
+
+  if (dom.signinNameInput) {
+    dom.signinNameInput.value = userProfile.name;
+    dom.signinNameInput.setAttribute("aria-invalid", "false");
+  }
+  if (dom.signinNameErrorEl) {
+    dom.signinNameErrorEl.textContent = "";
+    dom.signinNameErrorEl.hidden = true;
+  }
+  dom.signinNameInput?.focus();
+  showToast("Logged out successfully.", "success");
+}
+
+function handleSignIn(event) {
+  event.preventDefault();
+  const enteredName = dom.signinNameInput?.value.trim() ?? "";
+
+  if (!enteredName) {
+    if (dom.signinNameInput) dom.signinNameInput.setAttribute("aria-invalid", "true");
+    if (dom.signinNameErrorEl) {
+      dom.signinNameErrorEl.textContent = "Please enter your name to sign in.";
+      dom.signinNameErrorEl.hidden = false;
+    }
+    dom.signinNameInput?.focus();
+    return;
+  }
+
+  userProfile = { name: enteredName, loggedIn: true };
+  saveUserProfile(userProfile);
+  syncAuthScreen();
+  renderUserProfile();
+  setActiveView("overview");
+  showToast(`Welcome back, ${getFirstName(enteredName)}!`, "success");
+}
+
+/* ==========================================================================
    Dashboard Refresh & CRUD Operations
    ========================================================================== */
 
@@ -1478,6 +1633,7 @@ function refreshDashboard() {
   renderTransactions();
   renderReports();
   renderSettings();
+  renderUserProfile();
 }
 
 function addTransaction(transactionData) {
@@ -2070,6 +2226,12 @@ function handleGlobalKeydown(event) {
     return;
   }
 
+  if (event.key === "Escape" && dom.profilePanel && !dom.profilePanel.hidden) {
+    event.preventDefault();
+    setProfilePanelOpen(false, { restoreFocus: true });
+    return;
+  }
+
   if (event.key === "Escape" && dom.notificationsPanel && !dom.notificationsPanel.hidden) {
     event.preventDefault();
     setNotificationsPanelOpen(false, { restoreFocus: true });
@@ -2260,9 +2422,32 @@ function initTransactionActions() {
     ) {
       setNotificationsPanelOpen(false);
     }
+    if (
+      dom.profilePanel &&
+      !dom.profilePanel.hidden &&
+      dom.profileWrapper &&
+      !dom.profileWrapper.contains(event.target)
+    ) {
+      setProfilePanelOpen(false);
+    }
   });
 
-  dom.profileAvatarBtn?.addEventListener("click", () => setActiveView("settings"));
+  dom.profileAvatarBtn?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    const isCurrentlyOpen = dom.profilePanel && !dom.profilePanel.hidden;
+    setProfilePanelOpen(!isCurrentlyOpen);
+  });
+
+  dom.logoutBtn?.addEventListener("click", handleLogout);
+
+  dom.signinNameInput?.addEventListener("input", () => {
+    dom.signinNameInput.setAttribute("aria-invalid", "false");
+    if (dom.signinNameErrorEl) {
+      dom.signinNameErrorEl.textContent = "";
+      dom.signinNameErrorEl.hidden = true;
+    }
+  });
+  dom.signinForm?.addEventListener("submit", handleSignIn);
 
   document.addEventListener("keydown", handleGlobalKeydown);
 }
@@ -2274,6 +2459,7 @@ function initTransactionActions() {
 function init() {
   transactions = loadTransactions();
   notifications = loadNotifications();
+  userProfile = loadUserProfile();
   if (dom.sidebarPeriodLabelEl) {
     dom.sidebarPeriodLabelEl.textContent = fullMonthFormatter.format(new Date());
   }
@@ -2284,6 +2470,7 @@ function init() {
   initTransactionActions();
   refreshDashboard();
   renderNotifications();
+  syncAuthScreen();
 
   const initialHash = window.location?.hash?.replace("#", "");
   if (initialHash && VIEW_HEADERS[initialHash]) {
