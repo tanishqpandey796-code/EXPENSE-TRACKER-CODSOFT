@@ -121,8 +121,6 @@ const dom = {
   profilePanelNameEl: document.getElementById("profile-panel-name"),
   profilePanelTaglineEl: document.getElementById("profile-panel-tagline"),
   editProfileBtn: document.getElementById("edit-profile-btn"),
-  profileTxCountEl: document.getElementById("profile-tx-count"),
-  profileBalanceEl: document.getElementById("profile-balance"),
   logoutBtn: document.getElementById("logout-btn"),
 
   profileModal: document.getElementById("profile-modal"),
@@ -1554,7 +1552,6 @@ function getFirstName(fullName) {
 
 function renderUserProfile() {
   const initials = getInitials(userProfile.name);
-  const summary = calculateSummary(transactions);
 
   if (dom.profileAvatarBtn) dom.profileAvatarBtn.textContent = initials;
   if (dom.profilePanelAvatarEl) dom.profilePanelAvatarEl.textContent = initials;
@@ -1568,12 +1565,6 @@ function renderUserProfile() {
   if (dom.sidebarUserNameEl) dom.sidebarUserNameEl.textContent = userProfile.name;
   if (dom.settingsAccountNameEl) dom.settingsAccountNameEl.textContent = userProfile.name;
 
-  if (dom.profileTxCountEl) {
-    dom.profileTxCountEl.textContent = String(transactions.length);
-  }
-  if (dom.profileBalanceEl) {
-    dom.profileBalanceEl.textContent = formatInr(summary.balance);
-  }
   if (activeView === "overview" && dom.pageHeadingEl) {
     dom.pageHeadingEl.textContent = `Welcome back, ${getFirstName(userProfile.name)}! \uD83D\uDC4B`;
   }
